@@ -52,6 +52,7 @@ services:
     image: stratum-backend:batch1
     environment:
       <<: *backend_env
+      QUERY_MAX_SUBQUESTIONS: ${QUERY_MAX_SUBQUESTIONS:-4}
       LLM_PROVIDER: ${LLM_PROVIDER:-disabled}
       LLM_MODEL: ${LLM_MODEL:-gemini-3.5-flash-lite}
       LLM_API_KEY: ${LLM_API_KEY:-}

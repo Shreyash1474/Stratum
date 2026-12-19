@@ -25,6 +25,8 @@ from app.retrieval import retrieve
 from app.context import build_context
 from app.reranking import RerankerProvider
 from app.chat import run_chat
+from app.query_service import analyze as analyze_query
+from app.query_intelligence import QueryAnalysis
 from app import chat_store
 from app.llm import Config as LLMConfig, Provider, ProviderError, Cancelled
 from app.chunking import Config,STRATEGIES,default_config
@@ -591,10 +593,29 @@ def generation_check(user=Depends(principal)):
         return Provider(cfg).health(before=lambda:chat_store.reserve(cfg))
     except ProviderError as exc:raise HTTPException(503,str(exc))
 
+class AnalysisQuery(BaseModel):
+    query:str=Field(min_length=1,max_length=1000)
+    conversation_id:UUID|None=None
+    use_history:bool=False
+    allow_external:bool=False
+    use_model:bool=True
+
+@app.post("/api/v1/intelligence/inspect",response_model=QueryAnalysis)
+def inspect_query(body:AnalysisQuery,user=Depends(principal)):
+    try:
+        plan,_=analyze_query(user,question=body.query,conversation_id=body.conversation_id,
+            use_history=body.use_history,allow_external=body.allow_external,use_model=body.use_model)
+        return plan
+    except chat_store.NotFound:raise HTTPException(404,"Conversation not found")
+    except chat_store.ScopeChanged:raise HTTPException(409,"Evidence scope changed; retry")
+    except ValueError:raise HTTPException(422,"Invalid query")
+    except ProviderError:raise HTTPException(503,"Query analysis unavailable")
+
 class ChatQuery(ContextQuery):
     conversation_id:UUID|None=None
     allow_external:bool=False
     use_history:bool=False
+    advanced_query:bool=False
 
 def validate_chat(body):
     if not body.query.strip():raise HTTPException(422,"Empty query")

@@ -5,31 +5,45 @@ from app.context import build_context,FILTERS
 from app.grounding import SYSTEM,SCHEMA,PROMPT_VERSION,validate_output,abstain,GroundingError
 from app.llm import Config,Provider,ProviderError,check_cancel
 from app.chat_store import create,history,save,external_allowed,revalidate,reserve,ScopeChanged
+from app.query_service import analyze,history_guard
+from app.query_intelligence import Strategy,Tool,Intent
 
 def prompt_for(question,evidence):
     return json.dumps({"question":question,"authorized_evidence":[
         {"evidence_id":e["evidence_id"],"content":e["content"],"title":e["title"],"version":e["version"],
          "source_locators":[s["locator"] for s in e["provenance"]["sources"]]} for e in evidence]},ensure_ascii=False)
 
-def run_chat(user,question,conversation_id=None,allow_external=False,use_history=False,cancel=None,emit=lambda *a:None,**options):
+def run_chat(user,question,conversation_id=None,allow_external=False,use_history=False,advanced_query=False,cancel=None,emit=lambda *a:None,**options):
     start=time.perf_counter();check_cancel(cancel)
     cfg=Config()
-    if conversation_id:
-        prior=history(user,conversation_id,limit=2)
-    else:prior=None
-    # Follow-up uses one previous user question only for local retrieval. Never forward
-    # previous answers or passages to the provider. History is redacted by current ACL.
-    query=question
-    if use_history and prior and prior["turns"] and not prior["turns"][-1].get("redacted"):
-        query=(prior["turns"][-1]["question"][:400]+" "+question)[:1000]
-    emit("retrieval_started",{});check_cancel(cancel)
-    context=build_context(user,query,on_stage=emit,**options)
+    plan=None;refs=[];block_reason=None;query=question
+    if advanced_query:
+        emit("query_analysis_started",{})
+        plan,refs=analyze(user,question,conversation_id,use_history,allow_external,cancel=cancel)
+        query=plan.standalone_query
+        emit("query_analysis_completed",{"intent":plan.intent.value,"strategy":plan.strategy.value,
+                                         "clarification_required":plan.clarification_required})
+        if plan.clarification_required:block_reason=plan.clarification
+        elif plan.resolved_intent==Intent.unsupported:block_reason="This request is outside supported read-only document intelligence."
+        elif plan.tool!=Tool.none or plan.strategy not in {Strategy.lexical,Strategy.hybrid_rerank}:
+            block_reason="Advanced workflow planned; execution is introduced in subsequent Batch 3 groups."
+        else:options["mode"]=plan.strategy.value
+    else:
+        prior=history(user,conversation_id,limit=2) if conversation_id else None
+        if use_history and prior and prior["turns"] and not prior["turns"][-1].get("redacted"):
+            query=(prior["turns"][-1]["question"][:400]+" "+question)[:1000]
+    history_guard(user,conversation_id,refs,cfg.external)
+    if block_reason:context={"evidence":[],"timings_ms":{}}
+    else:
+        emit("retrieval_started",{});check_cancel(cancel)
+        context=build_context(user,query,on_stage=emit,**options)
     emit("context_completed",{"timings_ms":context["timings_ms"],"evidence_count":len(context["evidence"])})
     evidence=context["evidence"];sent=[]
     filters={k:options[k] for k in FILTERS if k in options}
     usage={};model_meta=cfg.status();generation_ms=0.;generation_attempts=0
     result=None
-    if not evidence:result=abstain()
+    if block_reason:result=abstain(reason=block_reason)
+    elif not evidence:result=abstain()
     elif cfg.external and (not allow_external or not external_allowed(user)):
         result=abstain("provider_unavailable","External generation requires organization policy and explicit request consent.")
     elif not cfg.status()["configured"]:result=abstain("provider_unavailable","No generation provider configured.")
@@ -44,6 +58,7 @@ def run_chat(user,question,conversation_id=None,allow_external=False,use_history
             t=time.perf_counter()
             def before():
                 check_cancel(cancel)
+                history_guard(user,conversation_id,refs,cfg.external)
                 revalidate(user,sent,cfg.external,filters)
                 reserve(cfg)
             # One bounded validation recovery, never silently change providers.
@@ -52,7 +67,7 @@ def run_chat(user,question,conversation_id=None,allow_external=False,use_history
                 generation_attempts+=1
                 try:
                     system=SYSTEM+("\nYour previous response failed validation. Use exact quotes and the schema." if attempt else "")
-                    raw,usage=provider.generate(system,prompt_for(question,sent),SCHEMA,cancel,before)
+                    raw,usage=provider.generate(system,prompt_for(query if advanced_query else question,sent),SCHEMA,cancel,before)
                     result=validate_output(raw,sent)
                     break
                 except (ValidationError,GroundingError):
@@ -65,6 +80,7 @@ def run_chat(user,question,conversation_id=None,allow_external=False,use_history
             generation_ms=(time.perf_counter()-t)*1000
     check_cancel(cancel)
     # Scope changes during provider request invalidate the result, not just its citations.
+    history_guard(user,conversation_id,refs,cfg.external)
     revalidate(user,sent,cfg.external and bool(sent),filters)
     result.update({"prompt_version":PROMPT_VERSION,"provider":model_meta["provider"],"model":model_meta["model"],
                    "usage":usage,"generation_attempts":generation_attempts,"timings_ms":{**context["timings_ms"],
@@ -73,5 +89,8 @@ def run_chat(user,question,conversation_id=None,allow_external=False,use_history
                                         "title":e["title"],"version":e["version"],"provenance":e["provenance"],
                                         "content":e["content"],"retrieval_rank":e["retrieval_rank"],
                                         "rrf_score":e["rrf_score"],"reranking_score":e["reranking_score"]} for e in sent]})
+    if plan:
+        result["query_analysis"]=plan.model_dump(mode="json")
+        result["timings_ms"]["query_analysis"]=plan.elapsed_ms
     if not conversation_id:conversation_id=create(user,"New conversation")["id"]
-    return save(user,conversation_id,question,result,sent,cancel)
+    return save(user,conversation_id,question,result,sent,cancel,extra_source_ids=refs)

@@ -86,9 +86,9 @@ def history(user,cid,limit=30):
         turns.append(r)
     return {**meta,"turns":turns}
 
-def save(user,cid,question,response,evidence,cancel):
+def save(user,cid,question,response,evidence,cancel,extra_source_ids=()):
     check_cancel(cancel)
-    ids=list(dict.fromkeys(str(e["vector_id"]) for e in evidence))
+    ids=list(dict.fromkeys([str(e["vector_id"]) for e in evidence]+list(map(str,extra_source_ids))))
     if not valid_sources(user,ids):raise ScopeChanged()
     tid=uuid4()
     with Session.begin() as db:
