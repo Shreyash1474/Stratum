@@ -1,0 +1,79 @@
+name: stratum
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: stratum
+      POSTGRES_USER: stratum
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/setup.sh}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stratum -d stratum"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 320m
+    networks: [private]
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 100m
+    networks: [private]
+  backend:
+    build: ./backend
+    image: stratum-backend:batch1
+    environment: &backend_env
+      DATABASE_URL: postgresql+psycopg://stratum:${POSTGRES_PASSWORD}@db:5432/stratum
+      REDIS_URL: redis://redis:6379/0
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN}
+      COOKIE_SECURE: ${COOKIE_SECURE}
+      STORAGE_DIR: /data/documents
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+    ports: ["127.0.0.1:37880:8000"]
+    volumes:
+      - documents:/data/documents
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    mem_limit: 420m
+    networks: [private]
+  worker:
+    image: stratum-backend:batch1
+    environment: *backend_env
+    command: ["celery", "-A", "app.tasks:celery", "worker", "--loglevel=INFO", "--concurrency=1", "--prefetch-multiplier=1", "--pool=solo"]
+    volumes:
+      - documents:/data/documents
+    depends_on:
+      backend: {condition: service_healthy}
+    mem_limit: 450m
+    networks: [private]
+  frontend:
+    build: ./frontend
+    environment:
+      API_INTERNAL_URL: http://backend:8000
+      NODE_OPTIONS: --max-old-space-size=512
+      NEXT_TELEMETRY_DISABLED: "1"
+    ports: ["127.0.0.1:47880:3000"]
+    depends_on:
+      backend: {condition: service_healthy}
+    mem_limit: 780m
+    networks: [private]
+volumes:
+  postgres_data:
+  redis_data:
+  documents:
+networks:
+  private:
