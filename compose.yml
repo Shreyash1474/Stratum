@@ -36,9 +36,13 @@ services:
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN}
       COOKIE_SECURE: ${COOKIE_SECURE}
       STORAGE_DIR: /data/documents
+      INFERENCE_URL: http://inference:8080
+      QDRANT_URL: http://qdrant:6333
+      EMBEDDING_BATCH_SIZE: ${EMBEDDING_BATCH_SIZE:-4}
       CHUNK_STRATEGY: ${CHUNK_STRATEGY:-structural}
       CHUNK_SIZE: ${CHUNK_SIZE:-256}
       CHUNK_OVERLAP: ${CHUNK_OVERLAP:-32}
+      CHUNK_SEMANTIC_THRESHOLD: ${CHUNK_SEMANTIC_THRESHOLD:-0.55}
       STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
       S3_ENDPOINT: ${S3_ENDPOINT:-}
       S3_BUCKET: ${S3_BUCKET:-}
@@ -80,6 +84,32 @@ services:
       backend: {condition: service_healthy}
     mem_limit: 780m
     networks: [private]
+  inference:
+    build: ./inference
+    environment:
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-BAAI/bge-small-en-v1.5}
+      EMBEDDING_REVISION: ${EMBEDDING_REVISION:-}
+      EMBEDDING_THREADS: ${EMBEDDING_THREADS:-2}
+      ALLOW_LARGE_EMBEDDING: ${ALLOW_LARGE_EMBEDDING:-false}
+    volumes:
+      - models:/models
+    mem_limit: 700m
+    cpus: 2
+    networks: [private]
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+  qdrant:
+    image: qdrant/qdrant:v1.16.2
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+      QDRANT__STORAGE__PERFORMANCE__MAX_SEARCH_THREADS: "2"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    mem_limit: 320m
+    networks: [private]
   object-storage:
     image: chrislusf/seaweedfs:latest
     profiles: ["object-storage"]
@@ -92,6 +122,8 @@ services:
     mem_limit: 450m
     networks: [private]
 volumes:
+  models:
+  qdrant_data:
   object_data:
   postgres_data:
   redis_data:

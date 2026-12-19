@@ -8,6 +8,7 @@ from app.parsing import parse
 from app.storage import read,root
 from app.audit import event
 from app.chunk_store import generate_chunks
+from app.index_store import index_document,cleanup_deleted
 import hashlib
 
 celery = Celery("stratum", broker=os.environ["REDIS_URL"])
@@ -18,7 +19,27 @@ celery.conf.update(task_ignore_result=True, task_acks_late=True, task_reject_on_
 
 @celery.task(name="stratum.chunk_document")
 def chunk_document(document_id: str,generation: int):
-    generate_chunks(str(UUID(document_id)),generation)
+    index_generation=generate_chunks(str(UUID(document_id)),generation)
+    if index_generation is not None:
+        enqueue_index(document_id,index_generation)
+
+@celery.task(name="stratum.index_document")
+def index_job(document_id:str,generation:int):
+    index_document(str(UUID(document_id)),generation)
+
+@celery.task(name="stratum.cleanup_vectors",autoretry_for=(Exception,),retry_backoff=True,max_retries=3)
+def cleanup_vectors(document_id:str):
+    cleanup_deleted(str(UUID(document_id)))
+
+def enqueue_index(document_id,generation):
+    try:
+        index_job.delay(str(document_id),generation)
+        return True
+    except Exception:
+        with Session.begin() as db:
+            db.execute(text("""UPDATE documents SET index_status='failed',index_error='Index queue unavailable',index_updated_at=now()
+              WHERE id=:id AND index_generation=:g AND index_status='pending'"""),{"id":document_id,"g":generation})
+        return False
 
 def enqueue_chunks(document_id,generation):
     try:
@@ -55,7 +76,8 @@ def parse_document(document_id: str):
             db.execute(text("INSERT INTO document_sections(document_id,position,locator,content) VALUES(:id,:pos,:loc,:content)"),
                        [{"id":doc_id,"pos":i,"loc":loc,"content":content} for i,(loc,content) in enumerate(sections)])
             generation=db.execute(text("""UPDATE documents SET status='ready',error=NULL,updated_at=now(),
-               chunk_status='pending',chunk_generation=chunk_generation+1,chunk_count=0,chunk_error=NULL,chunk_updated_at=now()
+               chunk_status='pending',chunk_generation=chunk_generation+1,chunk_count=0,chunk_error=NULL,chunk_updated_at=now(),
+               index_status='pending',index_generation=index_generation+1,index_count=0,index_error=NULL,index_updated_at=now()
                WHERE id=:id RETURNING chunk_generation"""),{"id":doc_id}).scalar_one()
             event(db,row["organization_id"],None,"document.ready",doc_id)
     except Exception:

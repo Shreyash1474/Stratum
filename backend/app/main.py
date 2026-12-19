@@ -12,7 +12,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from app.db import Session
 from app.parsing import MAX_BYTES, validate
-from app.tasks import parse_document,enqueue_chunks
+from app.tasks import parse_document,enqueue_chunks,enqueue_index,cleanup_vectors
+from app.embedding import EmbeddingProvider,ModelInputError,ServiceUnavailable
+from app.dense import dense_search
 from app.chunking import Config,STRATEGIES,default_config
 from app.storage import default_driver,put,remove
 from app.audit import event
@@ -214,8 +216,6 @@ def upload_record(file,department,visibility,user,previous=None):
     sha=hashlib.sha256(data).hexdigest()
     driver=default_driver()
     cfg=default_config()
-    if cfg.strategy=="semantic":
-        raise HTTPException(503,"Semantic chunking requires an embedding provider")
     stored=False
     try:
         with Session.begin() as db:
@@ -236,11 +236,11 @@ def upload_record(file,department,visibility,user,previous=None):
             else:
                 db.execute(text("INSERT INTO document_families(id,organization_id,owner_id,next_version) VALUES(:id,:org,:uid,2)"),
                            {"id":family,"org":org,"uid":user["user_id"]})
-            db.execute(text("""INSERT INTO documents(id,organization_id,owner_id,filename,department,format,sha256,size_bytes,status,family_id,version,visibility,storage_driver,chunk_strategy,chunk_max_tokens,chunk_overlap)
-                VALUES(:id,:org,:uid,:name,:dept,:kind,:hash,:size,'queued',:family,:version,:visibility,:driver,:chunk_strategy,:chunk_size,:chunk_overlap)"""),
+            db.execute(text("""INSERT INTO documents(id,organization_id,owner_id,filename,department,format,sha256,size_bytes,status,family_id,version,visibility,storage_driver,chunk_strategy,chunk_max_tokens,chunk_overlap,chunk_semantic_threshold)
+                VALUES(:id,:org,:uid,:name,:dept,:kind,:hash,:size,'queued',:family,:version,:visibility,:driver,:chunk_strategy,:chunk_size,:chunk_overlap,:threshold)"""),
                 {"id":doc_id,"org":org,"uid":user["user_id"],"name":filename,"dept":department,"kind":kind,"hash":sha,"size":len(data),
                  "family":family,"version":version,"visibility":visibility,"driver":driver,
-                 "chunk_strategy":cfg.strategy,"chunk_size":cfg.max_tokens,"chunk_overlap":cfg.overlap})
+                 "chunk_strategy":cfg.strategy,"chunk_size":cfg.max_tokens,"chunk_overlap":cfg.overlap,"threshold":cfg.semantic_threshold})
             if previous is not None:
                 db.execute(text("""INSERT INTO document_access_rules(document_id,user_id)
                   SELECT :new,user_id FROM document_access_rules WHERE document_id=:old"""),{"new":doc_id,"old":previous})
@@ -319,7 +319,7 @@ def listing(limit: int=50,offset: int=0,user=Depends(principal)):
     if not 1<=limit<=100 or offset<0:
         raise HTTPException(422,"Invalid pagination")
     with Session() as db:
-        return [dict(row) for row in db.execute(text("""SELECT d.id,d.filename,d.department,d.format,d.size_bytes,d.status,d.error,d.created_at,d.family_id,d.version,d.visibility,d.chunk_status,d.chunk_count,d.chunk_strategy,d.chunk_error,(d.owner_id=:uid) AS can_manage
+        return [dict(row) for row in db.execute(text("""SELECT d.id,d.filename,d.department,d.format,d.size_bytes,d.status,d.error,d.created_at,d.family_id,d.version,d.visibility,d.chunk_status,d.chunk_count,d.chunk_strategy,d.chunk_error,d.index_status,d.index_count,d.index_model,d.index_revision,d.index_error,(d.owner_id=:uid) AS can_manage
             FROM documents d WHERE """+owns_or_granted()+" ORDER BY d.created_at DESC,d.id LIMIT :limit OFFSET :offset"),
             {"org":user["organization_id"],"uid":user["user_id"],"limit":limit,"offset":offset}).mappings()]
 
@@ -330,7 +330,7 @@ def detail(doc_id: UUID,user=Depends(principal)):
         count=db.execute(text("SELECT count(*) FROM document_sections WHERE document_id=:id"),{"id":doc_id}).scalar_one()
         return {"id":row["id"],"filename":row["filename"],"department":row["department"],"format":row["format"],
                 "size_bytes":row["size_bytes"],"status":row["status"],"error":row["error"],"section_count":count,
-                "family_id":row["family_id"],"version":row["version"],"visibility":row["visibility"],"can_manage":row["owner_id"]==user["user_id"],"chunk_status":row["chunk_status"],"chunk_count":row["chunk_count"],"chunk_strategy":row["chunk_strategy"],"chunk_error":row["chunk_error"]}
+                "family_id":row["family_id"],"version":row["version"],"visibility":row["visibility"],"can_manage":row["owner_id"]==user["user_id"],"chunk_status":row["chunk_status"],"chunk_count":row["chunk_count"],"chunk_strategy":row["chunk_strategy"],"chunk_error":row["chunk_error"],"index_status":row["index_status"],"index_count":row["index_count"],"index_model":row["index_model"],"index_revision":row["index_revision"],"index_error":row["index_error"]}
 
 @app.get("/api/v1/documents/{doc_id}/sections")
 def sections(doc_id: UUID,limit: int=50,offset: int=0,user=Depends(principal)):
@@ -367,7 +367,13 @@ def delete(doc_id: UUID,user=Depends(principal)):
         except Exception:
             raise HTTPException(503,"Storage unavailable; retry deletion later")
         event(db,user["organization_id"],user["user_id"],"document.delete",doc_id)
+        db.execute(text("""INSERT INTO vector_deletions(organization_id,document_id,collection)
+           SELECT :org,document_id,collection FROM document_vector_collections WHERE document_id=:id ON CONFLICT DO NOTHING"""),{"org":user["organization_id"],"id":doc_id})
         db.execute(text("DELETE FROM documents WHERE id=:id"),{"id":doc_id})
+        db.execute(text("""DELETE FROM embedding_cache e WHERE e.organization_id=:org AND NOT EXISTS(
+            SELECT 1 FROM document_chunks c JOIN documents d ON d.id=c.document_id WHERE d.organization_id=e.organization_id AND c.content_hash=e.content_hash)"""),{"org":user["organization_id"]})
+    try:cleanup_vectors.delay(str(doc_id))
+    except Exception:pass  # Durable deletion remains queued in PostgreSQL.
     return {"status":"deleted"}
 
 
@@ -375,15 +381,14 @@ class ChunkConfigRequest(BaseModel):
     strategy: str = "structural"
     max_tokens: int = Field(default=256,ge=32,le=1024)
     overlap: int = Field(default=32,ge=0,le=256)
+    semantic_threshold: float = Field(default=0.55,ge=0,le=1)
 
 @app.post("/api/v1/documents/{doc_id}/chunks/rebuild",status_code=202)
 def rebuild_chunks(doc_id:UUID,body:ChunkConfigRequest,user=Depends(principal)):
     try:
-        cfg=Config(body.strategy,body.max_tokens,body.overlap)
+        cfg=Config(body.strategy,body.max_tokens,body.overlap,body.semantic_threshold)
     except ValueError as exc:
         raise HTTPException(422,str(exc))
-    if cfg.strategy=="semantic":
-        raise HTTPException(422,"Semantic strategy requires the embedding provider in Group 2B")
     with Session.begin() as db:
         row=owned(db,doc_id,user,True,True)
         if row["status"]!="ready":
@@ -394,8 +399,9 @@ def rebuild_chunks(doc_id:UUID,body:ChunkConfigRequest,user=Depends(principal)):
                 raise HTTPException(409,"Chunking already in progress")
         generation=db.execute(text("""UPDATE documents SET chunk_status='pending',chunk_generation=chunk_generation+1,
           chunk_count=0,chunk_strategy=:strategy,chunk_max_tokens=:size,chunk_overlap=:overlap,
-          chunk_error=NULL,chunk_updated_at=now() WHERE id=:id RETURNING chunk_generation"""),
-          {"id":doc_id,"strategy":cfg.strategy,"size":cfg.max_tokens,"overlap":cfg.overlap}).scalar_one()
+          chunk_error=NULL,chunk_updated_at=now(),chunk_semantic_threshold=:threshold,
+          index_status='pending',index_generation=index_generation+1,index_count=0,index_error=NULL,index_updated_at=now() WHERE id=:id RETURNING chunk_generation"""),
+          {"id":doc_id,"strategy":cfg.strategy,"size":cfg.max_tokens,"overlap":cfg.overlap,"threshold":cfg.semantic_threshold}).scalar_one()
         event(db,user["organization_id"],user["user_id"],"document.rechunk",doc_id)
     return {"status":"pending" if enqueue_chunks(doc_id,generation) else "failed","generation":generation}
 
@@ -411,7 +417,7 @@ def inspect_chunks(doc_id:UUID,kind:str="child",limit:int=50,offset:int=0,user=D
         condition="c.document_id=:id AND c.kind=:kind AND d.status='ready' AND d.chunk_status='ready' AND "+owns_or_granted()
         count=db.execute(text("SELECT count(*) FROM document_chunks c JOIN documents d ON c.document_id=d.id WHERE "+condition),scope).scalar_one()
         rows=db.execute(text("""SELECT c.id,c.parent_id,c.kind,c.position,c.strategy,c.content,c.content_hash,c.token_count,c.char_count,
-          c.token_count_method,c.provenance,c.embedding_model,c.embedding_revision,c.created_at FROM document_chunks c
+          c.token_count_method,c.provenance,c.embedding_model,c.embedding_revision,c.model_token_count,c.vector_id,c.created_at FROM document_chunks c
           JOIN documents d ON c.document_id=d.id WHERE """+condition+" ORDER BY c.position LIMIT :limit OFFSET :offset"),
           {**scope,"limit":limit,"offset":offset}).mappings()
         items=[{**dict(r),"tenant_id":document["organization_id"],"document_id":doc_id,
@@ -419,3 +425,40 @@ def inspect_chunks(doc_id:UUID,kind:str="child",limit:int=50,offset:int=0,user=D
                 "title":document["filename"],"document_type":document["format"],"department":document["department"],
                 "access_classification":document["visibility"]} for r in rows]
         return {"status":"ready","count":count,"items":items}
+
+
+@app.get("/api/v1/models/embedding")
+def embedding_model(user=Depends(principal)):
+    try:return EmbeddingProvider().info()
+    except Exception:raise HTTPException(503,"Embedding model unavailable")
+
+@app.post("/api/v1/documents/{doc_id}/index/rebuild",status_code=202)
+def rebuild_index(doc_id:UUID,user=Depends(principal)):
+    with Session.begin() as db:
+        row=owned(db,doc_id,user,True,True)
+        if row["status"]!="ready" or row["chunk_status"]!="ready":
+            raise HTTPException(409,"Chunking must finish first")
+        if row["index_status"] in {"embedding","indexing"}:
+            stale=db.execute(text("SELECT index_updated_at<now()-interval '10 minutes' FROM documents WHERE id=:id"),{"id":doc_id}).scalar_one()
+            if not stale:raise HTTPException(409,"Indexing already active")
+        generation=db.execute(text("""UPDATE documents SET index_status='pending',index_generation=index_generation+1,index_count=0,
+          index_error=NULL,index_updated_at=now() WHERE id=:id RETURNING index_generation"""),{"id":doc_id}).scalar_one()
+        event(db,user["organization_id"],user["user_id"],"document.reindex",doc_id)
+    return {"status":"pending" if enqueue_index(doc_id,generation) else "failed","generation":generation}
+
+class DenseQuery(BaseModel):
+    query:str=Field(min_length=1,max_length=1000)
+    top_k:int=Field(default=10,ge=1,le=30)
+    department:str|None=None
+    document_type:str|None=None
+    document_id:UUID|None=None
+    include_history:bool=False
+    threshold:float|None=Field(default=None,ge=-1,le=1)
+
+@app.post("/api/v1/search/dense")
+def search_dense(body:DenseQuery,user=Depends(principal)):
+    if not body.query.strip():raise HTTPException(422,"Empty query")
+    try:return dense_search(user,body.query,body.top_k,body.department,body.document_type,body.document_id,body.include_history,body.threshold)
+    except ModelInputError:raise HTTPException(422,"Query exceeds model limits")
+    except ValueError:raise HTTPException(409,"Retrieval scope or model incompatible")
+    except Exception:raise HTTPException(503,"Dense retrieval unavailable")

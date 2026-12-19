@@ -39,7 +39,7 @@ class Config:
 def default_config()->Config:
     return Config(os.getenv("CHUNK_STRATEGY","structural"),
                   int(os.getenv("CHUNK_SIZE","256")),
-                  int(os.getenv("CHUNK_OVERLAP","32")))
+                  int(os.getenv("CHUNK_OVERLAP","32")),float(os.getenv("CHUNK_SEMANTIC_THRESHOLD","0.55")))
 
 def tokens(s: str)->int:
     return len(TOKEN_PATTERN.findall(s))
