@@ -17,7 +17,7 @@
 | Demo dataset | Verified | 70 documents generated |
 | Browser upload | Verified | Uploaded PDF displayed as ready |
 | Browser re-login persistence | Pending confirmation | Manual check |
-| Failed ingestion recovery | Pending | Targeted acceptance test |
+| Failed ingestion recovery | Verified | Corrupt input, unauthorized retry and transient storage recovery passed |
 | OCR and scanned documents | Pending | Not implemented |
 | Document version management | Pending | Not implemented |
 | Advanced document permissions | Pending | Not implemented |
