@@ -40,12 +40,13 @@ def evidence(row,method,parent=None):
             "reranking_rank":row.get("reranking_rank"),"reranking_score":row.get("reranking_score")}
 
 def build_context(user,query,mode="hybrid_rerank",top_k=6,candidate_k=20,rerank_k=16,
-                  context_budget=2048,max_per_document=3,expand_parents=True,allow_fallback=False,**kwargs):
+                  context_budget=2048,max_per_document=3,expand_parents=True,allow_fallback=False,on_stage=lambda *a:None,**kwargs):
     start=time.perf_counter()
     if mode=="hybrid_rerank" and rerank_k<top_k:raise ValueError("rerank_k must cover top_k")
     pool=min(candidate_k,rerank_k) if mode=="hybrid_rerank" else candidate_k
     result=retrieve(user,query,mode="hybrid" if mode=="hybrid_rerank" else mode,
                     top_k=pool,candidate_k=candidate_k,**kwargs)
+    on_stage("retrieval_completed",{"timings_ms":result["timings_ms"].copy()})
     filters={k:kwargs[k] for k in FILTERS if k in kwargs}
     collection=result["collection"]
     # Revalidate every branch before any passage enters the model.
@@ -60,12 +61,14 @@ def build_context(user,query,mode="hybrid_rerank",top_k=6,candidate_k=20,rerank_
     rerank_meta=None;fallback_reason=None
     t=time.perf_counter()
     if mode=="hybrid_rerank" and ranked:
+        on_stage("reranking_started",{"candidates":len(ranked)})
         try:rerank_meta,ranked=RerankerProvider().score(query,ranked)
         except ModelInputError:raise
         except (ServiceUnavailable,OSError,ValueError,KeyError,TypeError) as exc:
             if not allow_fallback:raise ServiceUnavailable("Reranker unavailable") from None
             fallback_reason=type(exc).__name__
     result["timings_ms"]["reranking"]=(time.perf_counter()-t)*1000
+    if mode=="hybrid_rerank" and ranked:on_stage("reranking_completed",{"elapsed_ms":result["timings_ms"]["reranking"]})
     # No text ranked by the model is returned if authorization changed during scoring.
     validate()
     t=time.perf_counter()

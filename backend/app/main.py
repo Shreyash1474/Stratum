@@ -1,3 +1,6 @@
+import asyncio
+import json
+import threading
 import hashlib
 import os
 import secrets
@@ -8,7 +11,8 @@ from uuid import UUID, uuid4
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, VerificationError, InvalidHashError
 from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -20,6 +24,9 @@ from app.dense import dense_search
 from app.retrieval import retrieve
 from app.context import build_context
 from app.reranking import RerankerProvider
+from app.chat import run_chat
+from app import chat_store
+from app.llm import Config as LLMConfig, Provider, ProviderError, Cancelled
 from app.chunking import Config,STRATEGIES,default_config
 from app.storage import default_driver,put,remove
 from app.audit import event
@@ -517,3 +524,137 @@ def search_context(body:ContextQuery,user=Depends(principal)):
 def reranker_model(user=Depends(principal)):
     try:return RerankerProvider().info()
     except Exception:raise HTTPException(503,"Reranker unavailable")
+
+class ConversationTitle(BaseModel):
+    title:str=Field(default="New conversation",min_length=1,max_length=120)
+
+@app.get("/api/v1/conversations")
+def conversations(user=Depends(principal)):return chat_store.list_conversations(user)
+
+@app.post("/api/v1/conversations",status_code=201)
+def create_conversation(body:ConversationTitle,user=Depends(principal)):
+    return chat_store.create(user,body.title.strip() or "New conversation")
+
+@app.get("/api/v1/conversations/{cid}")
+def conversation_history(cid:UUID,user=Depends(principal)):
+    try:return chat_store.history(user,cid)
+    except chat_store.NotFound:raise HTTPException(404,"Conversation not found")
+
+@app.patch("/api/v1/conversations/{cid}")
+def rename_conversation(cid:UUID,body:ConversationTitle,user=Depends(principal)):
+    try:return chat_store.rename(user,cid,body.title.strip() or "New conversation")
+    except chat_store.NotFound:raise HTTPException(404,"Conversation not found")
+
+@app.delete("/api/v1/conversations/{cid}")
+def delete_conversation(cid:UUID,user=Depends(principal)):
+    try:return chat_store.remove(user,cid)
+    except chat_store.NotFound:raise HTTPException(404,"Conversation not found")
+
+@app.get("/api/v1/citations/{cid}")
+def citation_preview(cid:UUID,user=Depends(principal)):
+    try:return chat_store.preview(user,cid)
+    except chat_store.NotFound:raise HTTPException(404,"Citation not found")
+
+class ExternalPolicy(BaseModel):
+    allowed:bool
+
+@app.get("/api/v1/organizations/generation-policy")
+def generation_policy(user=Depends(principal)):
+    return {"allowed":chat_store.external_allowed(user)}
+
+@app.put("/api/v1/organizations/generation-policy")
+def change_generation_policy(body:ExternalPolicy,user=Depends(principal)):
+    if user["role"]!="owner":raise HTTPException(403,"Owner required")
+    with Session.begin() as db:
+        db.execute(text("UPDATE organizations SET external_generation_allowed=:a WHERE id=:org"),
+                   {"a":body.allowed,"org":user["organization_id"]})
+        event(db,user["organization_id"],user["user_id"],"generation.external_policy_changed")
+    return {"allowed":body.allowed}
+
+@app.get("/api/v1/models")
+def list_models(user=Depends(principal)):
+    try:return {"embedding":EmbeddingProvider().info(),"reranker":RerankerProvider().info(),"generation":LLMConfig().status()}
+    except Exception:raise HTTPException(503,"Model status unavailable")
+
+@app.get("/api/v1/models/status")
+def models_status(user=Depends(principal)):
+    try:
+        cfg=LLMConfig()
+        return {**cfg.status(),"external_policy":chat_store.external_allowed(user)}
+    except ProviderError:raise HTTPException(503,"Generation configuration invalid")
+
+@app.post("/api/v1/models/generation/check")
+def generation_check(user=Depends(principal)):
+    if user["role"]!="owner":raise HTTPException(403,"Owner required")
+    try:
+        cfg=LLMConfig()
+        return Provider(cfg).health(before=lambda:chat_store.reserve(cfg))
+    except ProviderError as exc:raise HTTPException(503,str(exc))
+
+class ChatQuery(ContextQuery):
+    conversation_id:UUID|None=None
+    allow_external:bool=False
+    use_history:bool=False
+
+def validate_chat(body):
+    if not body.query.strip():raise HTTPException(422,"Empty query")
+    if body.candidate_k<body.top_k or (body.mode=="hybrid_rerank" and body.rerank_k<body.top_k):
+        raise HTTPException(422,"Candidate limits must cover top_k")
+    if body.created_after and body.created_before and body.created_after>body.created_before:
+        raise HTTPException(422,"Invalid date range")
+
+def chat_args(body):
+    args=body.model_dump()
+    args["question"]=args.pop("query")
+    return args
+
+@app.post("/api/v1/chat")
+def chat(body:ChatQuery,user=Depends(principal)):
+    validate_chat(body)
+    try:return run_chat(user,**chat_args(body))
+    except chat_store.NotFound:raise HTTPException(404,"Conversation not found")
+    except chat_store.ScopeChanged:raise HTTPException(409,"Evidence scope changed; retry")
+    except ModelInputError:raise HTTPException(422,"Query exceeds model limits")
+    except ProviderError:raise HTTPException(503,"Generation configuration unavailable")
+    except ValueError:raise HTTPException(409,"Retrieval scope incompatible")
+    except Exception:raise HTTPException(503,"Chat unavailable")
+
+@app.post("/api/v1/chat/stream")
+async def chat_stream(body:ChatQuery,request:Request,user=Depends(principal)):
+    validate_chat(body)
+    async def events():
+        loop=asyncio.get_running_loop();queue=asyncio.Queue();cancel=threading.Event()
+        def emit(name,data):
+            if cancel.is_set():raise Cancelled()
+            loop.call_soon_threadsafe(queue.put_nowait,(name,data))
+        def run():
+            try:
+                result=run_chat(user,**chat_args(body),cancel=cancel,emit=emit)
+                # Stream only validated answer text, never raw model JSON/thoughts.
+                for i in range(0,len(result["answer"]),120):
+                    emit("response_delta",{"text":result["answer"][i:i+120],"validated":True})
+                emit("citations",{"citations":result["citations"]})
+                emit("response_completed",result)
+            except Cancelled:pass
+            except chat_store.NotFound:emit("error",{"message":"Conversation not found"})
+            except Exception:
+                if not cancel.is_set():emit("error",{"message":"Chat failed; retry"})
+            finally:
+                loop.call_soon_threadsafe(queue.put_nowait,("done",{}))
+        def encode(name,data):
+            return "event: "+name+"\ndata: "+json.dumps(jsonable_encoder(data),ensure_ascii=False)+"\n\n"
+        task=asyncio.create_task(asyncio.to_thread(run))
+        try:
+            yield encode("request_accepted",{})
+            while True:
+                if await request.is_disconnected():break
+                try:name,data=await asyncio.wait_for(queue.get(),timeout=1)
+                except asyncio.TimeoutError:
+                    yield ": keepalive\n\n";continue
+                if name=="done":break
+                yield encode(name,data)
+        finally:
+            cancel.set()
+            # Blocking HTTP/ORT may finish after disconnect; cancellation checks prevent
+            # subsequent provider calls and unvalidated persistence.
+    return StreamingResponse(events(),media_type="text/event-stream",headers={"X-Accel-Buffering":"no","Cache-Control":"no-store"})

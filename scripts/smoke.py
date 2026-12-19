@@ -11,11 +11,11 @@ BASE="http://localhost:47880/api/v1"
 class Client:
     def __init__(self):
         self.opener=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
-    def request(self,path,method="GET",body=None,expected=200,content_type="application/json"):
+    def request(self,path,method="GET",body=None,expected=200,content_type="application/json",timeout=30):
         payload=None if body is None else (body if isinstance(body,bytes) else json.dumps(body).encode())
         req=urllib.request.Request(BASE+path,data=payload,method=method,headers={"Content-Type":content_type})
         try:
-            with self.opener.open(req,timeout=30) as r: status,data=r.status,r.read()
+            with self.opener.open(req,timeout=timeout) as r: status,data=r.status,r.read()
         except urllib.error.HTTPError as e:
             status,data=e.code,e.read()
         if status!=expected: raise AssertionError(f"{method} {path}: expected {expected}, got {status}: {data[:400]!r}")
