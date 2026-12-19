@@ -2,7 +2,7 @@
 
 ## Current milestone
 
-Batch 3 — Group 3A advanced query intelligence: live acceptance passed. Verified continuation checkpoint:
+Batch 3 — Groups 3A and 3B verified; Group 3C next. Verified continuation checkpoint:
 `21d0b2afe160da9325408826ae0369f1f159782b` on main.
 
 ## Verified through Batch 2
@@ -34,14 +34,26 @@ Do not stop other projects or adjust global WSL configuration.
 
 Group 3A: deterministic and structured LLM planning, intent/metadata,
 bounded history resolution, decomposition validation and advanced chat opt-in.
-No workflow/tool execution from the planner. Groups 3B–3F remain pending.
+Groups 3A and 3B verified. Groups 3C–3F remain pending.
 Live verification: 17 intent routes, consent, cross-user/tenant rejection,
 Gemini rewrite (1802.5 ms), Q3 operating profit INR 400000 with citation,
 bounded decomposition (1187.7 ms), deletion invalidation.
-See docs/BATCH3_QUERY_INTELLIGENCE.md.
+See docs/BATCH3_QUERY_INTELLIGENCE.md and docs/BATCH3_ADVANCED_RAG.md.
 
 ## Known limitations
 
 Small synthetic benchmark; MiniLM embedding comparison deferred; no
 comprehensive semantic entailment or prompt-injection guarantees.
 Full frontend/UX refinement is Batch 5. No production readiness claim.
+
+## Group 3B verification
+
+- Advanced retrieval acceptance passed.
+- Live Groq GPT-OSS 120B multi-hop generation passed.
+- Authorized contract and cybersecurity policy cited.
+- Four paired retrieval questions: Recall@5 and MRR@5 = 1.0.
+- Bounded corrective retrieval and access restrictions verified.
+- Independent provider budgets implemented.
+- Identifier-aware grounding and validation recovery verified.
+- Gemini fallback disabled; unit-tested, not live-verified.
+- Optional HyDE and model-assisted assessment remain unverified.

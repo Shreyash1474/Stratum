@@ -27,12 +27,16 @@ class Config:
     streaming:bool=field(default_factory=lambda:os.getenv("LLM_PROVIDER_STREAM","false").lower()=="true")
     external:bool=field(default_factory=lambda:os.getenv("LLM_EXTERNAL","true").lower()=="true")
     def __post_init__(self):
-        if self.provider not in {"disabled","gemini","openai_compatible","anthropic"}:raise ProviderError("invalid_configuration")
+        if self.provider not in {"disabled","gemini","groq","openai_compatible","anthropic"}:raise ProviderError("invalid_configuration")
         if not 128<=self.max_output<=4096 or not self.max_output+512<=self.max_context<=32768 or not 5<=self.timeout<=120 or not 0<=self.retries<=2 or not 1<=self.daily_limit<=1000:
             raise ProviderError("invalid_configuration")
         if not 0<=self.temperature<=1 or not 0<self.top_p<=1 or not re.fullmatch(r"[A-Za-z0-9_./:-]{1,150}",self.model):raise ProviderError("invalid_configuration")
         if self.provider in {"gemini","anthropic"}:
             expected="https://generativelanguage.googleapis.com/v1beta" if self.provider=="gemini" else "https://api.anthropic.com/v1"
+            if self.endpoint and self.endpoint.rstrip("/")!=expected:raise ProviderError("invalid_endpoint")
+            self.endpoint=expected;self.external=True
+        if self.provider=="groq":
+            expected="https://api.groq.com/openai/v1"
             if self.endpoint and self.endpoint.rstrip("/")!=expected:raise ProviderError("invalid_endpoint")
             self.endpoint=expected;self.external=True
         if self.provider=="openai_compatible":
@@ -56,7 +60,12 @@ def request(cfg,path,payload=None,headers=None,cancel=None,retry=True,before=Non
         check_cancel(cancel)
         if before:before()
         req=Request(cfg.endpoint+path,data=None if payload is None else json.dumps(payload,ensure_ascii=False).encode(),
-                    headers={"Content-Type":"application/json",**(headers or {})})
+                    headers={
+                        "Content-Type": "application/json",
+                        "Accept": "application/json",
+                        "User-Agent": "Stratum/0.1 (API Client)",
+                        **(headers or {})
+                    })
         try:
             with build_opener(NoRedirect()).open(req,timeout=cfg.timeout) as response:
                 if stream_parser:return stream_parser(response,cancel)
@@ -124,6 +133,25 @@ class Provider:
                 u=raw.get("usageMetadata",{})
                 return output,{"input_tokens":u.get("promptTokenCount",input_tokens),"output_tokens":u.get("candidatesTokenCount"),"total_tokens":u.get("totalTokenCount"),"model_version":raw.get("modelVersion",c.model)}
             except (IndexError,KeyError,TypeError):raise ProviderError("invalid_provider_response") from None
+        if c.provider=="groq":
+            # Bound serialized input conservatively, including the schema; actual token usage is reported by Groq.
+            if len((system+prompt+json.dumps(schema)).encode())+256+c.max_output>c.max_context:
+                raise ProviderError("prompt_budget")
+            payload={"model":c.model,"messages":[{"role":"system","content":system},{"role":"user","content":prompt}],
+                     "max_completion_tokens":c.max_output,"stream":False,
+                     "response_format":{"type":"json_schema","json_schema":{"name":"stratum_response","strict":False,"schema":schema}}}
+            if c.model in {"openai/gpt-oss-120b","openai/gpt-oss-20b"}:
+                payload["reasoning_effort"]="low"
+            raw=request(c,"/chat/completions",payload,h,cancel,before=before)
+            try:
+                choice=raw["choices"][0]
+                if choice.get("finish_reason")!="stop":raise ProviderError("incomplete_response")
+                output=choice["message"]["content"]
+                if not isinstance(output,str) or not output:raise ProviderError("invalid_provider_response")
+                u=raw.get("usage",{})
+                return output,{"input_tokens":u.get("prompt_tokens"),"output_tokens":u.get("completion_tokens"),
+                    "total_tokens":u.get("total_tokens"),"model_version":raw.get("model",c.model)}
+            except (IndexError,KeyError,TypeError):raise ProviderError("invalid_provider_response") from None
         # Portable conservative UTF-8 byte budget for endpoints without universal count API.
         full=system+"\nReturn JSON matching this schema: "+json.dumps(schema)
         if len((full+prompt).encode())+256+c.max_output>c.max_context:raise ProviderError("prompt_budget")
@@ -140,3 +168,34 @@ class Provider:
         if raw.get("stop_reason")!="end_turn":raise ProviderError("incomplete_response")
         u=raw.get("usage",{})
         return "".join(p["text"] for p in raw["content"] if p["type"]=="text"),{"input_tokens":u.get("input_tokens"),"output_tokens":u.get("output_tokens"),"model_version":raw.get("model",c.model)}
+
+FALLBACK_ERRORS={"daily_limit","rate_limited","provider_unavailable"}
+
+def fallback_config(primary):
+    # Disabled by default. The supported hosted backup never changes the privacy boundary.
+    if os.getenv("LLM_FALLBACK_ENABLED","false").lower()!="true" or primary.provider!="groq" or not primary.external:
+        return None
+    cfg=Config(provider="gemini",model=os.getenv("LLM_FALLBACK_MODEL","gemini-3.5-flash-lite"),
+        key=os.getenv("LLM_FALLBACK_API_KEY",""),endpoint="",external=True,
+        daily_limit=int(os.getenv("LLM_FALLBACK_DAILY_REQUESTS","30")),streaming=False,
+        max_context=8192,max_output=1024)
+    return cfg if cfg.status()["configured"] else None
+
+class Gateway:
+    """At most one opt-in hosted fallback per operation; no fallback on auth, schema or ACL failures."""
+    def __init__(self,primary):
+        self.current=primary
+        self.backup=fallback_config(primary)
+        self.attempts=[]
+    def generate(self,system,prompt,schema,cancel,before):
+        while True:
+            cfg=self.current
+            try:
+                raw,usage=Provider(cfg).generate(system,prompt,schema,cancel,lambda:before(cfg))
+                self.attempts.append({"provider":cfg.provider,"model":cfg.model,"status":"completed"})
+                return raw,{**usage,"provider":cfg.provider,"model":cfg.model,"provider_attempts":list(self.attempts)}
+            except ProviderError as exc:
+                self.attempts.append({"provider":cfg.provider,"model":cfg.model,"status":str(exc)})
+                if self.backup is None or str(exc) not in FALLBACK_ERRORS:raise
+                check_cancel(cancel)
+                self.current,self.backup=self.backup,None

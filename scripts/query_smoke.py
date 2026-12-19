@@ -55,10 +55,9 @@ def main():
             print("PASS: organization and request-level consent before planning")
         if args.generation:
             assert cfg["configured"],"Configure generation first; deterministic tests passed"
-            used=int(operator("""from app.db import Session
-from sqlalchemy import text
-with Session() as db:
-    print(db.execute(text("SELECT requests FROM llm_daily_usage WHERE day=(now() AT TIME ZONE 'UTC')::date")).scalar_one_or_none() or 0)
+            used=int(operator("""from app.chat_store import used_requests
+from app.llm import Config
+print(used_requests(Config()))
 """))
             remaining=cfg["daily_request_limit"]-used
             print(f"Hosted request budget: {remaining} remaining; planned minimum 8 (countTokens + generation)",flush=True)

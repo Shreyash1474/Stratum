@@ -35,7 +35,7 @@ def lexical(user,collection,query,k,k1,b,filters):
     return ranked
 
 def retrieve(user,query,mode="hybrid",top_k=10,candidate_k=20,k1=1.5,b=.75,rrf_k=60,
-             lexical_weight=1.,dense_weight=1.,threshold=None,collection=None,**filters):
+             lexical_weight=1.,dense_weight=1.,threshold=None,collection=None,query_embedding_as_document=False,**filters):
     start=time.perf_counter()
     if mode not in ("lexical","dense","hybrid"):raise ValueError("Unsupported retrieval mode")
     if candidate_k<top_k:raise ValueError("candidate_k must cover top_k")
@@ -52,7 +52,7 @@ def retrieve(user,query,mode="hybrid",top_k=10,candidate_k=20,k1=1.5,b=.75,rrf_k
         lex=lexical(user,collection,query,candidate_k,k1,b,filters)
         timings["lexical"]=(time.perf_counter()-t)*1000
     if mode!="lexical":
-        result=dense_search(user,query,candidate_k,threshold=threshold,meta=meta,**filters)
+        result=dense_search(user,query,candidate_k,threshold=threshold,meta=meta,query_embedding_as_document=query_embedding_as_document,**filters)
         den=[(str(row["vector_id"]),row["score"]) for row in result["results"]]
         timings.update({k:result["timings_ms"][k] for k in ("embedding","dense")})
     # Re-read by generation-specific vector IDs, not just chunk IDs: reject changed

@@ -51,10 +51,18 @@ def external_allowed(user):
 
 def reserve(cfg):
     with Session.begin() as db:
-        row=db.execute(text("""INSERT INTO llm_daily_usage(day,requests) VALUES((now() AT TIME ZONE 'UTC')::date,1)
-          ON CONFLICT(day) DO UPDATE SET requests=llm_daily_usage.requests+1 WHERE llm_daily_usage.requests<:limit
-          RETURNING requests"""),{"limit":cfg.daily_limit}).scalar_one_or_none()
+        row=db.execute(text("""INSERT INTO llm_provider_daily_usage(day,provider,requests)
+          VALUES((now() AT TIME ZONE 'UTC')::date,:provider,1)
+          ON CONFLICT(day,provider) DO UPDATE SET requests=llm_provider_daily_usage.requests+1
+          WHERE llm_provider_daily_usage.requests<:limit
+          RETURNING requests"""),{"limit":cfg.daily_limit,"provider":cfg.provider}).scalar_one_or_none()
         if row is None:raise ProviderError("daily_limit")
+
+def used_requests(cfg):
+    with Session() as db:
+        return db.execute(text("""SELECT requests FROM llm_provider_daily_usage
+          WHERE day=(now() AT TIME ZONE 'UTC')::date AND provider=:provider"""),
+          {"provider":cfg.provider}).scalar_one_or_none() or 0
 
 def valid_sources(user,ids):
     return set(map(str,ids))=={str(r["vector_id"]) for r in current_rows(user,None,ids,{"include_history":True})}

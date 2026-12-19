@@ -6,7 +6,7 @@ from pydantic import ValidationError
 from app.db import Session
 from app.retrieval import current_rows
 from app import chat_store
-from app.llm import Config,Provider,ProviderError,check_cancel
+from app.llm import Config,Gateway,ProviderError,check_cancel
 from app.query_intelligence import normalize,detect,needs_model,make_plan,validate_proposal,Intent,SYSTEM,PROPOSAL_SCHEMA
 
 def history_guard(user,cid,refs,external=False):
@@ -55,17 +55,18 @@ def analyze(user,question,conversation_id=None,use_history=False,allow_external=
                     prior,refs=context_for(user,conversation_id,cfg.external)
                 if intent==Intent.follow_up and not prior:status="history_unavailable"
                 else:
-                    def before():
+                    def before(active):
                         check_cancel(cancel)
                         if cfg.external and (not allow_external or not chat_store.external_allowed(user)):raise chat_store.ScopeChanged()
                         history_guard(user,conversation_id,refs,cfg.external)
-                        chat_store.reserve(cfg)
+                        chat_store.reserve(active)
                     prompt=json.dumps({"query":q,"prior_user_questions":prior,"maximum_subquestions":max_sub},ensure_ascii=False)
                     try:
-                        raw,usage=Provider(cfg).generate(SYSTEM,prompt,PROPOSAL_SCHEMA,cancel,before)
+                        gateway=Gateway(cfg)
+                        raw,usage=gateway.generate(SYSTEM,prompt,PROPOSAL_SCHEMA,cancel,before)
                         proposal=validate_proposal(raw,q,prior,max_sub)
                         history_guard(user,conversation_id,refs,cfg.external)
-                        model=cfg.model;status="validated"
+                        model=gateway.current.model;status="validated"
                     except chat_store.ScopeChanged:raise
                     except (ValidationError,ValueError,TypeError,KeyError):
                         history_guard(user,conversation_id,refs,cfg.external)

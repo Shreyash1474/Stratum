@@ -3,10 +3,11 @@ import json,time
 from pydantic import ValidationError
 from app.context import build_context,FILTERS
 from app.grounding import SYSTEM,SCHEMA,PROMPT_VERSION,validate_output,abstain,GroundingError
-from app.llm import Config,Provider,ProviderError,check_cancel
+from app.llm import Config,Gateway,ProviderError,check_cancel
 from app.chat_store import create,history,save,external_allowed,revalidate,reserve,ScopeChanged
 from app.query_service import analyze,history_guard
 from app.query_intelligence import Strategy,Tool,Intent
+from app.advanced_retrieval import advanced_context,chat_trace
 
 def prompt_for(question,evidence):
     return json.dumps({"question":question,"authorized_evidence":[
@@ -16,7 +17,7 @@ def prompt_for(question,evidence):
 def run_chat(user,question,conversation_id=None,allow_external=False,use_history=False,advanced_query=False,cancel=None,emit=lambda *a:None,**options):
     start=time.perf_counter();check_cancel(cancel)
     cfg=Config()
-    plan=None;refs=[];block_reason=None;query=question
+    plan=None;refs=[];block_reason=None;query=question;workflow=None;advanced_summary=None
     if advanced_query:
         emit("query_analysis_started",{})
         plan,refs=analyze(user,question,conversation_id,use_history,allow_external,cancel=cancel)
@@ -25,9 +26,12 @@ def run_chat(user,question,conversation_id=None,allow_external=False,use_history
                                          "clarification_required":plan.clarification_required})
         if plan.clarification_required:block_reason=plan.clarification
         elif plan.resolved_intent==Intent.unsupported:block_reason="This request is outside supported read-only document intelligence."
-        elif plan.tool!=Tool.none or plan.strategy not in {Strategy.lexical,Strategy.hybrid_rerank}:
+        elif plan.tool!=Tool.none or plan.strategy==Strategy.none:
             block_reason="Advanced workflow planned; execution is introduced in subsequent Batch 3 groups."
-        else:options["mode"]=plan.strategy.value
+        elif plan.strategy in {Strategy.multi_query,Strategy.decomposition,Strategy.multi_hop}:
+            workflow=plan.strategy.value
+        else:
+            workflow="adaptive";options["mode"]=plan.strategy.value
     else:
         prior=history(user,conversation_id,limit=2) if conversation_id else None
         if use_history and prior and prior["turns"] and not prior["turns"][-1].get("redacted"):
@@ -36,11 +40,14 @@ def run_chat(user,question,conversation_id=None,allow_external=False,use_history
     if block_reason:context={"evidence":[],"timings_ms":{}}
     else:
         emit("retrieval_started",{});check_cancel(cancel)
-        context=build_context(user,query,on_stage=emit,**options)
+        if workflow:
+            context=advanced_context(user,query,workflow=workflow,subquestions=[s.model_dump() for s in plan.subquestions],
+                allow_external=allow_external,cancel=cancel,on_stage=emit,**options)
+        else:context=build_context(user,query,on_stage=emit,**options)
     emit("context_completed",{"timings_ms":context["timings_ms"],"evidence_count":len(context["evidence"])})
     evidence=context["evidence"];sent=[]
     filters={k:options[k] for k in FILTERS if k in options}
-    usage={};model_meta=cfg.status();generation_ms=0.;generation_attempts=0
+    usage={};model_meta=cfg.status();generation_ms=0.;generation_attempts=0;validation_errors=[]
     result=None
     if block_reason:result=abstain(reason=block_reason)
     elif not evidence:result=abstain()
@@ -51,28 +58,39 @@ def run_chat(user,question,conversation_id=None,allow_external=False,use_history
         # Organization visibility does not guarantee non-confidentiality. Explicit
         # organizational permission and request consent are required even for shared docs.
         sent=[e for e in evidence if not cfg.external or e["visibility"]=="organization"]
+        if workflow:
+            advanced_summary=chat_trace(context["advanced_trace"],sent)
         if not sent:result=abstain()
+        elif advanced_summary and advanced_summary["coverage_status"] in {"missing","irrelevant"}:
+            sent=[];result=abstain(reason="No supplied evidence meets the conservative query coverage check.")
         else:
-            provider=Provider(cfg)
+            provider=Gateway(cfg)
             emit("generation_started",{"provider":cfg.provider,"model":cfg.model})
             t=time.perf_counter()
-            def before():
+            def before(active):
                 check_cancel(cancel)
                 history_guard(user,conversation_id,refs,cfg.external)
                 revalidate(user,sent,cfg.external,filters)
-                reserve(cfg)
-            # One bounded validation recovery, never silently change providers.
+                reserve(active)
+            # One bounded validation recovery; explicit hosted fallback is recorded.
             for attempt in range(2):
                 check_cancel(cancel)
                 generation_attempts+=1
                 try:
-                    system=SYSTEM+("\nYour previous response failed validation. Use exact quotes and the schema." if attempt else "")
+                    system=SYSTEM+("\nYour previous response failed validation. Every number and digit-containing identifier must appear in that claim's exact supporting quotations. Include the relevant identifier label or use separate verbatim references. Do not invent or modify quotations. Follow the required schema." if attempt else "")
                     raw,usage=provider.generate(system,prompt_for(query if advanced_query else question,sent),SCHEMA,cancel,before)
+                    model_meta=provider.current.status()
                     result=validate_output(raw,sent)
+                    if advanced_summary and advanced_summary["coverage_status"] in {"partial","contradictory"}:
+                        if result["status"]=="answered":result["status"]="partially_answered"
+                        result["limitations"].append("The retrieval coverage heuristic flagged unresolved evidence or a potential disagreement.")
                     break
-                except (ValidationError,GroundingError):
-                    if attempt==1:result=abstain("provider_unavailable","Model output failed citation or schema validation.")
+                except (ValidationError,GroundingError) as exc:
+                    category=str(exc) if isinstance(exc,GroundingError) else "schema_validation"
+                    validation_errors.append(category)
+                    if attempt==1:result=abstain("provider_unavailable","Model output failed citation or schema validation: "+category)
                 except ProviderError as e:
+                    model_meta=provider.current.status();usage={"provider_attempts":list(provider.attempts)}
                     result=abstain("provider_unavailable","Generation failed: "+str(e));break
                 except ScopeChanged:raise
                 except (KeyError,IndexError,TypeError,ValueError):
@@ -83,12 +101,14 @@ def run_chat(user,question,conversation_id=None,allow_external=False,use_history
     history_guard(user,conversation_id,refs,cfg.external)
     revalidate(user,sent,cfg.external and bool(sent),filters)
     result.update({"prompt_version":PROMPT_VERSION,"provider":model_meta["provider"],"model":model_meta["model"],
-                   "usage":usage,"generation_attempts":generation_attempts,"timings_ms":{**context["timings_ms"],
+                   "usage":usage,"generation_attempts":generation_attempts,"generation_validation_errors":validation_errors,"timings_ms":{**context["timings_ms"],
                    "generation":generation_ms,"total":(time.perf_counter()-start)*1000},
                    "evidence_supplied":[{"evidence_id":e["evidence_id"],"document_id":str(e["document_id"]),
                                         "title":e["title"],"version":e["version"],"provenance":e["provenance"],
                                         "content":e["content"],"retrieval_rank":e["retrieval_rank"],
                                         "rrf_score":e["rrf_score"],"reranking_score":e["reranking_score"]} for e in sent]})
+    if workflow:
+        result["advanced_retrieval"]=chat_trace(context["advanced_trace"],sent) if "advanced_trace" in context else None
     if plan:
         result["query_analysis"]=plan.model_dump(mode="json")
         result["timings_ms"]["query_analysis"]=plan.elapsed_ms

@@ -40,11 +40,11 @@ def evidence(row,method,parent=None):
             "reranking_rank":row.get("reranking_rank"),"reranking_score":row.get("reranking_score")}
 
 def build_context(user,query,mode="hybrid_rerank",top_k=6,candidate_k=20,rerank_k=16,
-                  context_budget=2048,max_per_document=3,expand_parents=True,allow_fallback=False,on_stage=lambda *a:None,**kwargs):
+                  context_budget=2048,max_per_document=3,expand_parents=True,allow_fallback=False,on_stage=lambda *a:None,initial_result=None,order_candidates=None,**kwargs):
     start=time.perf_counter()
     if mode=="hybrid_rerank" and rerank_k<top_k:raise ValueError("rerank_k must cover top_k")
     pool=min(candidate_k,rerank_k) if mode=="hybrid_rerank" else candidate_k
-    result=retrieve(user,query,mode="hybrid" if mode=="hybrid_rerank" else mode,
+    result=initial_result if initial_result is not None else retrieve(user,query,mode="hybrid" if mode=="hybrid_rerank" else mode,
                     top_k=pool,candidate_k=candidate_k,**kwargs)
     on_stage("retrieval_completed",{"timings_ms":result["timings_ms"].copy()})
     filters={k:kwargs[k] for k in FILTERS if k in kwargs}
@@ -73,13 +73,15 @@ def build_context(user,query,mode="hybrid_rerank",top_k=6,candidate_k=20,rerank_
     validate()
     t=time.perf_counter()
     method="hybrid" if fallback_reason else mode
-    parents=parent_rows(user,collection,ranked,filters) if expand_parents else {}
+    prioritized=order_candidates(ranked) if order_candidates else ranked
+    parents=parent_rows(user,collection,prioritized,filters) if expand_parents else {}
     options=[];items=[]
-    for row in ranked:
+    for row in prioritized:
         child=evidence(row,method)
         parent=parents.get(str(row["vector_id"]))
         preferred=evidence(row,method,parent) if parent else child
         for item in (preferred,child) if parent else (child,):
+            if "query_groups" in row:item["query_groups"]=row["query_groups"]
             item["authorization_scope"]={"organization_id":user["organization_id"],"user_id":user["user_id"]}
             items.append(item)
         options.append((preferred,child if parent else None))

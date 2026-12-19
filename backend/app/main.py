@@ -26,7 +26,8 @@ from app.context import build_context
 from app.reranking import RerankerProvider
 from app.chat import run_chat
 from app.query_service import analyze as analyze_query
-from app.query_intelligence import QueryAnalysis
+from app.query_intelligence import QueryAnalysis,Subquestion
+from app.advanced_retrieval import advanced_context
 from app import chat_store
 from app.llm import Config as LLMConfig, Provider, ProviderError, Cancelled
 from app.chunking import Config,STRATEGIES,default_config
@@ -582,7 +583,8 @@ def list_models(user=Depends(principal)):
 def models_status(user=Depends(principal)):
     try:
         cfg=LLMConfig()
-        return {**cfg.status(),"external_policy":chat_store.external_allowed(user)}
+        return {**cfg.status(),"external_policy":chat_store.external_allowed(user),
+                "daily_requests_used":chat_store.used_requests(cfg)}
     except ProviderError:raise HTTPException(503,"Generation configuration invalid")
 
 @app.post("/api/v1/models/generation/check")
@@ -610,6 +612,30 @@ def inspect_query(body:AnalysisQuery,user=Depends(principal)):
     except chat_store.ScopeChanged:raise HTTPException(409,"Evidence scope changed; retry")
     except ValueError:raise HTTPException(422,"Invalid query")
     except ProviderError:raise HTTPException(503,"Query analysis unavailable")
+
+class AdvancedRetrievalQuery(ContextQuery):
+    workflow:Literal["baseline","adaptive","multi_query","decomposition","multi_hop","corrective","hyde"]="adaptive"
+    subquestions:list[Subquestion]=Field(default_factory=list,max_length=4)
+    allow_external:bool=False
+    model_assessment:bool=False
+
+@app.post("/api/v1/intelligence/retrieve")
+def inspect_advanced_retrieval(body:AdvancedRetrievalQuery,user=Depends(principal)):
+    validate_chat(body)
+    data=body.model_dump()
+    if not body.subquestions and body.workflow=="decomposition":
+        try:
+            plan,_=analyze_query(user,question=body.query,allow_external=body.allow_external)
+            if plan.clarification_required or len(plan.subquestions)<2:
+                raise HTTPException(422,"Specify at least two bounded subquestions or enable permitted model planning")
+            data["subquestions"]=[s.model_dump() for s in plan.subquestions]
+        except ProviderError:raise HTTPException(503,"Query planning unavailable")
+    try:return advanced_context(user,**data)
+    except chat_store.ScopeChanged:raise HTTPException(409,"Evidence scope changed; retry")
+    except ProviderError as exc:raise HTTPException(503,str(exc))
+    except ModelInputError:raise HTTPException(422,"Query exceeds model limits")
+    except ValueError:raise HTTPException(422,"Invalid advanced retrieval plan or scope")
+    except Exception:raise HTTPException(503,"Advanced retrieval unavailable")
 
 class ChatQuery(ContextQuery):
     conversation_id:UUID|None=None

@@ -1,0 +1,82 @@
+[
+  {
+    "question": "What are late delivery penalties?",
+    "workflow": "baseline",
+    "precision_at_5": 0.2,
+    "recall_at_5": 1.0,
+    "mrr_at_5": 1.0,
+    "coverage": "sufficient",
+    "branches": 1,
+    "latency_ms": 216.08
+  },
+  {
+    "question": "What are late delivery penalties?",
+    "workflow": "multi_query",
+    "precision_at_5": 0.2,
+    "recall_at_5": 1.0,
+    "mrr_at_5": 1.0,
+    "coverage": "sufficient",
+    "branches": 4,
+    "latency_ms": 225.45
+  },
+  {
+    "question": "Compare Q2 revenue and Q3 operating profit",
+    "workflow": "baseline",
+    "precision_at_5": 0.4,
+    "recall_at_5": 1.0,
+    "mrr_at_5": 1.0,
+    "coverage": "irrelevant",
+    "branches": 1,
+    "latency_ms": 124.81
+  },
+  {
+    "question": "Compare Q2 revenue and Q3 operating profit",
+    "workflow": "decomposition",
+    "precision_at_5": 0.4,
+    "recall_at_5": 1.0,
+    "mrr_at_5": 1.0,
+    "coverage": "sufficient",
+    "branches": 3,
+    "latency_ms": 180.84
+  },
+  {
+    "question": "Which supplier contracts require security audits and what does the cybersecurity policy require?",
+    "workflow": "baseline",
+    "precision_at_5": 0.4,
+    "recall_at_5": 1.0,
+    "mrr_at_5": 1.0,
+    "coverage": "sufficient",
+    "branches": 1,
+    "latency_ms": 301.21
+  },
+  {
+    "question": "Which supplier contracts require security audits and what does the cybersecurity policy require?",
+    "workflow": "multi_hop",
+    "precision_at_5": 0.4,
+    "recall_at_5": 1.0,
+    "mrr_at_5": 1.0,
+    "coverage": "sufficient",
+    "branches": 2,
+    "latency_ms": 121.07
+  },
+  {
+    "question": "How many annual leave days?",
+    "workflow": "baseline",
+    "precision_at_5": 0.2,
+    "recall_at_5": 1.0,
+    "mrr_at_5": 1.0,
+    "coverage": "sufficient",
+    "branches": 1,
+    "latency_ms": 99.6
+  },
+  {
+    "question": "How many annual leave days?",
+    "workflow": "adaptive",
+    "precision_at_5": 0.2,
+    "recall_at_5": 1.0,
+    "mrr_at_5": 1.0,
+    "coverage": "sufficient",
+    "branches": 1,
+    "latency_ms": 113.23
+  }
+]

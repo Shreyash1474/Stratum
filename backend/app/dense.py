@@ -20,7 +20,7 @@ def scope(user,collection,department=None,document_type=None,document_id=None,in
         if value is not None:conditions.append(f"d.{column}=:{key}");params[key]=value
     return " AND ".join(conditions),params
 
-def dense_search(user,query,k=10,department=None,document_type=None,document_id=None,include_history=False,threshold=None,version=None,created_after=None,created_before=None,meta=None):
+def dense_search(user,query,k=10,department=None,document_type=None,document_id=None,include_history=False,threshold=None,version=None,created_after=None,created_before=None,meta=None,query_embedding_as_document=False):
     total=time.perf_counter();provider=EmbeddingProvider();meta=meta or provider.info();collection=collection_name(meta)
     where,params=scope(user,collection,department,document_type,document_id,include_history,version,created_after,created_before)
     with Session() as db:
@@ -28,7 +28,7 @@ def dense_search(user,query,k=10,department=None,document_type=None,document_id=
     if len(ids)>50000:raise ValueError("Narrow authorized scope")
     t=time.perf_counter()
     if not ids:return {"model":meta,"collection":collection,"results":[],"timings_ms":{"total":(time.perf_counter()-total)*1000,"embedding":0,"dense":0}}
-    result=provider.encode([query],query=True)
+    result=provider.encode([query],query=not query_embedding_as_document)
     elapsed=(time.perf_counter()-t)*1000
     if collection_name(result)!=collection:raise ValueError("Model changed")
     t=time.perf_counter()
