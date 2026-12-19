@@ -7,6 +7,7 @@ from app.db import Session
 from app.parsing import parse
 from app.storage import read,root
 from app.audit import event
+from app.chunk_store import generate_chunks
 import hashlib
 
 celery = Celery("stratum", broker=os.environ["REDIS_URL"])
@@ -14,6 +15,21 @@ celery.conf.update(task_ignore_result=True, task_acks_late=True, task_reject_on_
                    broker_connection_retry_on_startup=True, worker_prefetch_multiplier=1,
                    broker_transport_options={"visibility_timeout": 600})
 
+
+@celery.task(name="stratum.chunk_document")
+def chunk_document(document_id: str,generation: int):
+    generate_chunks(str(UUID(document_id)),generation)
+
+def enqueue_chunks(document_id,generation):
+    try:
+        chunk_document.delay(str(document_id),generation)
+        return True
+    except Exception:
+        with Session.begin() as db:
+            db.execute(text("""UPDATE documents SET chunk_status='failed',chunk_error='Chunk queue unavailable',chunk_updated_at=now()
+              WHERE id=:id AND chunk_generation=:generation AND chunk_status='pending'"""),
+              {"id":document_id,"generation":generation})
+        return False
 
 @celery.task(name="stratum.parse_document")
 def parse_document(document_id: str):
@@ -38,7 +54,9 @@ def parse_document(document_id: str):
             db.execute(text("DELETE FROM document_sections WHERE document_id=:id"), {"id":doc_id})
             db.execute(text("INSERT INTO document_sections(document_id,position,locator,content) VALUES(:id,:pos,:loc,:content)"),
                        [{"id":doc_id,"pos":i,"loc":loc,"content":content} for i,(loc,content) in enumerate(sections)])
-            db.execute(text("UPDATE documents SET status='ready', error=NULL, updated_at=now() WHERE id=:id"), {"id":doc_id})
+            generation=db.execute(text("""UPDATE documents SET status='ready',error=NULL,updated_at=now(),
+               chunk_status='pending',chunk_generation=chunk_generation+1,chunk_count=0,chunk_error=NULL,chunk_updated_at=now()
+               WHERE id=:id RETURNING chunk_generation"""),{"id":doc_id}).scalar_one()
             event(db,row["organization_id"],None,"document.ready",doc_id)
     except Exception:
         with Session.begin() as db:
@@ -46,3 +64,5 @@ def parse_document(document_id: str):
               WHERE id=:id AND attempts=:attempt AND status='processing'"""), {"id":doc_id,"attempt":row["attempts"]}).rowcount
             if changed:
                 event(db,row["organization_id"],None,"document.failed",doc_id)
+    else:
+        enqueue_chunks(doc_id,generation)
