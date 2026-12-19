@@ -11,6 +11,7 @@ from huggingface_hub import HfApi,snapshot_download
 from tokenizers import Tokenizer
 import numpy as np
 import onnxruntime as ort
+from reranker import Reranker,PairInputError
 
 BGE="BAAI/bge-small-en-v1.5"
 MODELS={
@@ -22,6 +23,7 @@ MODELS={
 MODEL=os.getenv("EMBEDDING_MODEL",BGE)
 LOCK=threading.Lock()
 INSTANCE=None
+RERANKER=None
 class InputError(ValueError):pass
 
 class Encoder:
@@ -90,6 +92,11 @@ def encoder():
     if INSTANCE is None:INSTANCE=Encoder()
     return INSTANCE
 
+def reranker():
+    global RERANKER
+    if RERANKER is None:RERANKER=Reranker()
+    return RERANKER
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args):pass
     def output(self,status,body):
@@ -99,18 +106,26 @@ class Handler(BaseHTTPRequestHandler):
         except BrokenPipeError:pass
     def do_GET(self):
         if self.path=="/health":return self.output(200,{"status":"running","loaded":INSTANCE is not None})
-        if self.path!="/model":return self.output(404,{"error":"Not found"})
+        if self.path not in {"/model","/reranker/model"}:return self.output(404,{"error":"Not found"})
         try:
-            with LOCK:self.output(200,encoder().metadata)
+            with LOCK:self.output(200,(reranker() if self.path=="/reranker/model" else encoder()).metadata)
         except Exception as e:
             print("Model initialization failed:",type(e).__name__,flush=True)
             self.output(503,{"error":"Model initialization failed","category":type(e).__name__})
     def do_POST(self):
-        if self.path not in {"/embed","/tokens"}:return self.output(404,{"error":"Not found"})
+        if self.path not in {"/embed","/tokens","/rerank"}:return self.output(404,{"error":"Not found"})
         try:
             size=int(self.headers.get("Content-Length","0"))
             if not 0<size<=250000:raise InputError("Invalid request size")
             data=json.loads(self.rfile.read(size))
+            if self.path=="/rerank":
+                query=data.get("query");passages=data.get("passages")
+                if not isinstance(query,str) or not query.strip() or len(query)>1000 or not isinstance(passages,list) or not 1<=len(passages)<=8 or any(not isinstance(p,str) or not p.strip() or len(p)>25000 for p in passages):
+                    raise InputError("Invalid reranking batch")
+                start=time.perf_counter()
+                with LOCK:result=reranker().score(query,passages)
+                result["elapsed_ms"]=(time.perf_counter()-start)*1000
+                return self.output(200,result)
             texts=data.get("texts")
             if not isinstance(texts,list) or not 1<=len(texts)<=8 or any(not isinstance(t,str) or not t.strip() or len(t)>25000 for t in texts):
                 raise InputError("Invalid batch")
@@ -118,8 +133,8 @@ class Handler(BaseHTTPRequestHandler):
             with LOCK:result=encoder().embed(texts,query=data.get("query") is True,counts_only=self.path=="/tokens")
             result["elapsed_ms"]=(time.perf_counter()-start)*1000
             self.output(200,result)
-        except (InputError,ValueError) as e:
-            self.output(422,{"error":str(e) if isinstance(e,InputError) else "Invalid model input or configuration"})
+        except (InputError,PairInputError,ValueError) as e:
+            self.output(422,{"error":str(e) if isinstance(e,(InputError,PairInputError)) else "Invalid model input or configuration"})
         except Exception as e:
             print("Inference failed:",type(e).__name__,flush=True);self.output(503,{"error":"Inference failed","category":type(e).__name__})
 

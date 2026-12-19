@@ -4,6 +4,6 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt && pip check
 RUN groupadd -g 10001 stratum && useradd -u 10001 -g stratum -m stratum && mkdir -p /models && chown stratum:stratum /models
-COPY --chown=stratum:stratum server.py .
+COPY --chown=stratum:stratum server.py reranker.py .
 USER stratum
 CMD ["python","server.py"]

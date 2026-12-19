@@ -18,6 +18,8 @@ from app.tasks import parse_document,enqueue_chunks,enqueue_index,cleanup_vector
 from app.embedding import EmbeddingProvider,ModelInputError,ServiceUnavailable
 from app.dense import dense_search
 from app.retrieval import retrieve
+from app.context import build_context
+from app.reranking import RerankerProvider
 from app.chunking import Config,STRATEGIES,default_config
 from app.storage import default_driver,put,remove
 from app.audit import event
@@ -467,7 +469,7 @@ def search_dense(body:DenseQuery,user=Depends(principal)):
     except Exception:raise HTTPException(503,"Dense retrieval unavailable")
 
 class RetrievalQuery(DenseQuery):
-    mode:Literal["lexical","dense","hybrid"]="hybrid"
+    mode:Literal["lexical","dense","hybrid","hybrid_rerank"]="hybrid"
     candidate_k:int=Field(default=20,ge=1,le=30)
     k1:float=Field(default=1.5,gt=0,le=5)
     b:float=Field(default=.75,ge=0,le=1)
@@ -485,7 +487,33 @@ def search(body:RetrievalQuery,user=Depends(principal)):
     if body.candidate_k<body.top_k:raise HTTPException(422,"candidate_k must be at least top_k")
     if body.created_after and body.created_before and body.created_after>body.created_before:
         raise HTTPException(422,"Invalid date range")
-    try:return retrieve(user,**body.model_dump())
+    try:return (build_context if body.mode=="hybrid_rerank" else retrieve)(user,**body.model_dump())
     except ModelInputError:raise HTTPException(422,"Query exceeds model limits")
     except ValueError:raise HTTPException(409,"Retrieval scope or model incompatible")
     except Exception:raise HTTPException(503,"Retrieval unavailable")
+
+class ContextQuery(RetrievalQuery):
+    mode:Literal["lexical","dense","hybrid","hybrid_rerank"]="hybrid_rerank"
+    top_k:int=Field(default=6,ge=1,le=12)
+    rerank_k:int=Field(default=16,ge=1,le=30)
+    context_budget:int=Field(default=2048,ge=128,le=8192)
+    max_per_document:int=Field(default=3,ge=1,le=12)
+    expand_parents:bool=True
+    allow_fallback:bool=False
+
+@app.post("/api/v1/search/context")
+def search_context(body:ContextQuery,user=Depends(principal)):
+    if not body.query.strip():raise HTTPException(422,"Empty query")
+    if body.candidate_k<body.top_k or (body.mode=="hybrid_rerank" and body.rerank_k<body.top_k):
+        raise HTTPException(422,"Candidate limits must cover top_k")
+    if body.created_after and body.created_before and body.created_after>body.created_before:
+        raise HTTPException(422,"Invalid date range")
+    try:return build_context(user,**body.model_dump())
+    except ModelInputError:raise HTTPException(422,"Query exceeds model limits")
+    except ValueError:raise HTTPException(409,"Retrieval or evidence scope incompatible")
+    except Exception:raise HTTPException(503,"Context construction unavailable")
+
+@app.get("/api/v1/models/reranker")
+def reranker_model(user=Depends(principal)):
+    try:return RerankerProvider().info()
+    except Exception:raise HTTPException(503,"Reranker unavailable")
