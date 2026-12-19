@@ -139,7 +139,7 @@ class Provider:
                 raise ProviderError("prompt_budget")
             payload={"model":c.model,"messages":[{"role":"system","content":system},{"role":"user","content":prompt}],
                      "max_completion_tokens":c.max_output,"stream":False,
-                     "response_format":{"type":"json_schema","json_schema":{"name":"stratum_response","strict":False,"schema":schema}}}
+                     "response_format":{"type":"json_schema","json_schema":{"name":"stratum_response","strict":schema.get("additionalProperties") is False and c.model in {"openai/gpt-oss-120b","openai/gpt-oss-20b"},"schema":schema}}}
             if c.model in {"openai/gpt-oss-120b","openai/gpt-oss-20b"}:
                 payload["reasoning_effort"]="low"
             raw=request(c,"/chat/completions",payload,h,cancel,before=before)

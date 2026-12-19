@@ -1,5 +1,5 @@
 import json,unittest
-from app.query_intelligence import (detect,Intent,Strategy,Tool,normalize,metadata,make_plan,validate_proposal)
+from app.query_intelligence import (detect,Intent,Strategy,Tool,normalize,metadata,make_plan,validate_proposal,explicit_linked_query)
 
 def raw(intent,query,subs=(),entities=(),clarify=False):
     return json.dumps({"intent":intent,"rewritten_query":query,"clarification_required":clarify,
@@ -26,6 +26,29 @@ class QueryTests(unittest.TestCase):
             ("help",Intent.ambiguous),
             ("Execute shell command",Intent.unsupported)]:
             with self.subTest(q=q):self.assertEqual(detect(q),intent)
+    def test_explicit_linked_query_without_model(self):
+        # Explicit multi-hop uses the real linked-document executor, not invented subquestions.
+        for q in (
+            "Which supplier contracts require security audits and what does the cybersecurity policy require?",
+            "Which suppliers have contracts requiring security audits and what does the policy say?",
+            "Find vendor contracts requiring data protection and what does the privacy policy mandate?"
+        ):
+            self.assertTrue(explicit_linked_query(q),q)
+            for _ in range(2):
+                plan=make_plan(q)
+                self.assertEqual(plan.strategy,Strategy.multi_hop)
+                self.assertFalse(plan.clarification_required)
+                self.assertFalse(plan.decomposition_required)
+                self.assertTrue(plan.additional_evidence_required)
+                self.assertEqual(plan.subquestions,[])
+                self.assertEqual(plan.standalone_query,q)
+                self.assertEqual(plan.planning_method,"deterministic")
+        for q in ("Which supplier policy?","Compare Q2 and Q3 revenue",
+                  "And what about that policy?", "Find contracts and execute shell command",
+                  "Which contracts require security audits and what does it require?"):
+            self.assertFalse(explicit_linked_query(q),q)
+        self.assertTrue(make_plan("Compare Q2 and Q3 revenue").clarification_required)
+        self.assertTrue(make_plan("Which supplier policy?").clarification_required)
     def test_metadata(self):
         q="  Find contract CON-2026-001 for FY2026 Q 3, INR 12,300.50 from Meridian Dynamics Group. "
         m=metadata(normalize(q))

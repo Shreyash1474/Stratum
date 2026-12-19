@@ -4,6 +4,7 @@ from pydantic import ValidationError
 from app.context import build_context,FILTERS
 from app.grounding import SYSTEM,SCHEMA,PROMPT_VERSION,validate_output,abstain,GroundingError
 from app.llm import Config,Gateway,ProviderError,check_cancel
+from app import excerpt_grounding
 from app.chat_store import create,history,save,external_allowed,revalidate,reserve,ScopeChanged
 from app.query_service import analyze,history_guard
 from app.query_intelligence import Strategy,Tool,Intent
@@ -47,7 +48,7 @@ def run_chat(user,question,conversation_id=None,allow_external=False,use_history
     emit("context_completed",{"timings_ms":context["timings_ms"],"evidence_count":len(context["evidence"])})
     evidence=context["evidence"];sent=[]
     filters={k:options[k] for k in FILTERS if k in options}
-    usage={};model_meta=cfg.status();generation_ms=0.;generation_attempts=0;validation_errors=[]
+    usage={};model_meta=cfg.status();generation_ms=0.;generation_attempts=0;validation_errors=[];prompt_version=PROMPT_VERSION
     result=None
     if block_reason:result=abstain(reason=block_reason)
     elif not evidence:result=abstain()
@@ -65,6 +66,11 @@ def run_chat(user,question,conversation_id=None,allow_external=False,use_history
             sent=[];result=abstain(reason="No supplied evidence meets the conservative query coverage check.")
         else:
             provider=Gateway(cfg)
+            # Groq uses server-owned source IDs rather than model-transcribed quotations.
+            # The legacy provider path remains available and unchanged.
+            indexed=cfg.provider=="groq"
+            mapping=excerpt_grounding.excerpts(sent) if indexed else None
+            if indexed:prompt_version=excerpt_grounding.PROMPT_VERSION
             emit("generation_started",{"provider":cfg.provider,"model":cfg.model})
             t=time.perf_counter()
             def before(active):
@@ -77,10 +83,18 @@ def run_chat(user,question,conversation_id=None,allow_external=False,use_history
                 check_cancel(cancel)
                 generation_attempts+=1
                 try:
-                    system=SYSTEM+("\nYour previous response failed validation. Every number and digit-containing identifier must appear in that claim's exact supporting quotations. Include the relevant identifier label or use separate verbatim references. Do not invent or modify quotations. Follow the required schema." if attempt else "")
-                    raw,usage=provider.generate(system,prompt_for(query if advanced_query else question,sent),SCHEMA,cancel,before)
-                    model_meta=provider.current.status()
-                    result=validate_output(raw,sent)
+                    if indexed:
+                        system=excerpt_grounding.SYSTEM
+                        if attempt:system+="\nPrevious response rejected: "+validation_errors[-1]+". Select only the supplied source IDs. Omit unsupported claims, not citations."
+                        raw,usage=provider.generate(system,excerpt_grounding.prompt_for(query if advanced_query else question,mapping),
+                            excerpt_grounding.schema_for(mapping),cancel,before)
+                        model_meta=provider.current.status()
+                        result=excerpt_grounding.validate_source_output(raw,sent,mapping)
+                    else:
+                        system=SYSTEM+("\nYour previous response failed validation. Every number and digit-containing identifier must appear in that claim's exact supporting quotations. Include the relevant identifier label or use separate verbatim references. Do not invent or modify quotations. Follow the required schema." if attempt else "")
+                        raw,usage=provider.generate(system,prompt_for(query if advanced_query else question,sent),SCHEMA,cancel,before)
+                        model_meta=provider.current.status()
+                        result=validate_output(raw,sent)
                     if advanced_summary and advanced_summary["coverage_status"] in {"partial","contradictory"}:
                         if result["status"]=="answered":result["status"]="partially_answered"
                         result["limitations"].append("The retrieval coverage heuristic flagged unresolved evidence or a potential disagreement.")
@@ -100,7 +114,7 @@ def run_chat(user,question,conversation_id=None,allow_external=False,use_history
     # Scope changes during provider request invalidate the result, not just its citations.
     history_guard(user,conversation_id,refs,cfg.external)
     revalidate(user,sent,cfg.external and bool(sent),filters)
-    result.update({"prompt_version":PROMPT_VERSION,"provider":model_meta["provider"],"model":model_meta["model"],
+    result.update({"prompt_version":prompt_version,"provider":model_meta["provider"],"model":model_meta["model"],
                    "usage":usage,"generation_attempts":generation_attempts,"generation_validation_errors":validation_errors,"timings_ms":{**context["timings_ms"],
                    "generation":generation_ms,"total":(time.perf_counter()-start)*1000},
                    "evidence_supplied":[{"evidence_id":e["evidence_id"],"document_id":str(e["document_id"]),

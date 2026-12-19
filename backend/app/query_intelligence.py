@@ -217,6 +217,23 @@ ROUTES={
  Intent.unsupported:(Strategy.none,Tool.none,Operation.decline)}
 COMPLEX={Intent.comparison,Intent.multi_hop,Intent.financial_trend,Intent.policy_compliance,Intent.semantic_search,Intent.ambiguous,Intent.follow_up}
 
+def explicit_linked_query(query):
+    """Recognize an explicit two-part contract/policy question without model-generated decomposition.
+    The linked retrieval executor follows actual document identifiers, not proposed subquestions.
+    Keep this fast path narrow; ambiguous or contextual queries still require normal planning.
+    """
+    q=normalize(query)
+    if detect(q)!=Intent.multi_hop:return False
+    parts=re.split(r"[,;]?\s+and\s+(?=(?:what|which|how)\b)",q,maxsplit=1,flags=re.I)
+    if len(parts)!=2:return False
+    left,right=parts
+    if not re.match(r"^(?:which|identify|find)\b",left,re.I):return False
+    if not re.search(r"\b(?:contracts?|suppliers?|vendors?)\b",left,re.I):return False
+    if not re.search(r"\b(?:require[sd]?|requiring|governed|reference[sd]?|subject to|have|include[sd]?)\b",left,re.I):return False
+    if not re.search(r"\b(?:policy|policies)\b",right,re.I):return False
+    if not re.search(r"\b(?:require[sd]?|requirements?|say[sd]?|specify|specified|state[sd]?|mandate[sd]?|stipulate[sd]?)\b",right,re.I):return False
+    return len(left.split())>=5 and len(right.split())>=4
+
 def needs_model(intent):
     return intent in COMPLEX
 
@@ -257,7 +274,9 @@ def make_plan(original,proposal=None,max_subquestions=4,model_status="not_needed
     if resolved in {Intent.ambiguous,Intent.follow_up}:clarification="Please specify the referenced entity, document or time period."
     if initial==Intent.follow_up and (not history_count or not proposal):clarification="No usable recent conversation reference. Please restate the full question."
     strategy,tool,op=ROUTES[resolved]
-    decomposition=strategy in {Strategy.decomposition,Strategy.multi_hop}
+    # Explicit linked questions need actual evidence traversal, not artificial subquestions.
+    explicit_link=initial==Intent.multi_hop and explicit_linked_query(q) and proposal is None
+    decomposition=strategy==Strategy.decomposition or (strategy==Strategy.multi_hop and not explicit_link)
     if not decomposition:subs=[]
     if decomposition and len(subs)<2 and not clarification:
         clarification="Please provide the entities or periods to compare, or split the request into smaller questions."
@@ -266,7 +285,7 @@ def make_plan(original,proposal=None,max_subquestions=4,model_status="not_needed
         intent=initial,resolved_intent=resolved,business_domain=md.domains[0] if len(md.domains)==1 else "Cross-domain" if md.domains else "General",
         metadata=md,operations=[op],strategy=strategy,tool=tool,
         decomposition_required=decomposition,clarification_required=bool(clarification),clarification=clarification,
-        additional_evidence_required=decomposition or strategy==Strategy.multi_query or tool!=Tool.none,
+        additional_evidence_required=decomposition or strategy in {Strategy.multi_query,Strategy.multi_hop} or tool!=Tool.none,
         subquestions=subs,limits=Limits(max_subquestions=max_subquestions),
         planning_method="structured_model" if proposal else "deterministic",model_status=model_status,
         history_used=bool(history_count and proposal),history_turn_count=history_count if proposal else 0)

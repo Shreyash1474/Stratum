@@ -7,7 +7,7 @@ from app.db import Session
 from app.retrieval import current_rows
 from app import chat_store
 from app.llm import Config,Gateway,ProviderError,check_cancel
-from app.query_intelligence import normalize,detect,needs_model,make_plan,validate_proposal,Intent,SYSTEM,PROPOSAL_SCHEMA
+from app.query_intelligence import normalize,detect,needs_model,explicit_linked_query,make_plan,validate_proposal,Intent,SYSTEM,PROPOSAL_SCHEMA
 
 def history_guard(user,cid,refs,external=False):
     if not refs:return
@@ -44,7 +44,7 @@ def analyze(user,question,conversation_id=None,use_history=False,allow_external=
     if conversation_id:
         with Session() as db:chat_store.conversation(db,user,conversation_id)
     intent=detect(q);prior=[];refs=[];proposal=None;usage={};model=None;status="not_needed"
-    if needs_model(intent):
+    if needs_model(intent) and not explicit_linked_query(q):
         status="disabled"
         if use_model:
             cfg=Config()

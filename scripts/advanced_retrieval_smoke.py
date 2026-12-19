@@ -108,7 +108,13 @@ print(used_requests(Config()))
             print("Identifier citation completions:",r.get("identifier_citation_completions"),flush=True)
             print("Generation usage:",r.get("usage"),flush=True)
             print("Generation provider/model:",r.get("provider"),r.get("model"),flush=True)
+            print("Citation mode:",r.get("citation_mode"),flush=True)
+            plan=r.get("query_analysis") or {}
+            print("Query planning:",{k:plan.get(k) for k in ("planning_method","model_status","strategy","clarification_required")},flush=True)
+            assert plan.get("planning_method")=="deterministic" and plan.get("model_status")=="not_needed", "Explicit linked question must not require hosted planning"
+
             assert r["provider"]==cfg["provider"],"Provider acceptance requires the primary, not fallback"
+            if cfg["provider"]=="groq":assert r.get("citation_mode")=="server_excerpt_ids","Actual Groq evidence ID grounding required"
             assert r["status"] in {"answered","partially_answered"} and r["citations"] and r["advanced_retrieval"]["workflow"]=="multi_hop",r["status"]
             assert {d["supplier-contract"],d["security-policy"]}<={e["document_id"] for e in r["evidence_supplied"]}
             assert {d["supplier-contract"],d["security-policy"]}<={c["document_id"] for c in r["citations"]},"Both linked documents must be cited"

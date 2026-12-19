@@ -17,6 +17,15 @@ class GatewayTests(unittest.TestCase):
             self.assertEqual(req.call_args.args[2]["reasoning_effort"],"low")
         with self.assertRaises(ProviderError):
             Config(provider="groq",endpoint="https://wrong.example",key="test-key")
+    def test_groq_closed_excerpt_schema_uses_strict_mode(self):
+        from app.excerpt_grounding import schema_for
+        schema=schema_for({"S1":{"evidence_id":"E-test","quote":"Original source."}})
+        response={"choices":[{"finish_reason":"stop","message":{"content":'{"status":"insufficient_evidence","claims":[]}'}}]}
+        with patch("app.llm.request",return_value=response) as req:
+            Provider(groq()).generate("Return JSON","Question",schema,None,lambda:None)
+            fmt=req.call_args.args[2]["response_format"]["json_schema"]
+            self.assertTrue(fmt["strict"])
+            self.assertEqual(fmt["schema"],schema)
     def test_fallback_is_explicit_and_budget_callback_matches(self):
         with patch.dict(os.environ,{"LLM_FALLBACK_ENABLED":"true","LLM_FALLBACK_API_KEY":"backup-test-key"}):
             seen=[]
