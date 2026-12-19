@@ -23,13 +23,12 @@ Registration creates a separate organization and owner membership. A browser ses
 hashed server-side token with an eight-hour absolute expiration, an HTTP-only cookie and origin checks.
 Documents are scoped by server-authenticated organization ID. Uploads are hashed and deduplicated within a tenant.
 A background worker parses PDFs, DOCX, XLSX, CSV, TXT, Markdown and HTML with bounded extraction, storing source locators.
-The synthetic dataset generator creates 70 files across two fictional organizations; generated data is ignored by Git.
+The synthetic dataset generator creates 74 files across two fictional organizations; generated data is ignored by Git.
 Source file contents are only displayed as text in the UI.
 
 ## Current limitations
 This development slice is not production-ready. No public deployment; no internet exposure; no distributed rate
-limiting, invitations, document-level ACL, audit trail, antivirus, OCR, S3 storage, visual previews, document
-version history, indexing, chunking or retrieval yet. PDFs' layout/table extraction is limited; spreadsheet formulas
+limiting, antivirus, visual previews, indexing, chunking or retrieval yet. See [Batch 1 upgrade](docs/BATCH1_UPGRADE.md) for version management, invitations, private grants, audit, bounded OCR and optional S3 storage. PDFs' layout/table extraction is limited; spreadsheet formulas
 are preserved as strings rather than evaluated. File signatures/structure are validated but content is not guaranteed
 safe. Hard worker time/memory isolation and automatic stalled-job reconciliation need strengthening. Retry a failed
 or stale job through the API. Session cookies are HTTP-only but secure-cookie mode is disabled locally for HTTP.

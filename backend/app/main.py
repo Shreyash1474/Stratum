@@ -12,7 +12,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from app.db import Session
 from app.parsing import MAX_BYTES, validate
-from app.tasks import parse_document, root
+from app.tasks import parse_document
+from app.storage import default_driver,put,remove
+from app.audit import event
 
 app = FastAPI(title="Stratum", version="0.1.0")
 hasher = PasswordHasher(time_cost=2, memory_cost=32768, parallelism=1)
@@ -30,7 +32,7 @@ async def local_safety(request: Request, call_next):
             return JSONResponse({"detail":"Origin not allowed"},403)
         if request.headers.get("sec-fetch-site") == "cross-site":
             return JSONResponse({"detail":"Cross-site request blocked"},403)
-    if request.method == "POST" and request.url.path == "/api/v1/documents":
+    if request.method == "POST" and (request.url.path == "/api/v1/documents" or request.url.path.endswith("/versions")):
         try:
             length = int(request.headers.get("content-length","0"))
         except ValueError:
@@ -102,6 +104,7 @@ def register(body: Signup, response: Response):
             db.execute(text("INSERT INTO organizations(id,name) VALUES(:id,:name)"),{"id":org,"name":name})
             db.execute(text("INSERT INTO memberships(organization_id,user_id,role) VALUES(:org,:uid,'owner')"),
                        {"org":org,"uid":uid})
+            event(db,org,uid,"auth.register")
             result=issue(db,response,uid,org)
     except IntegrityError:
         raise HTTPException(409,"Account could not be created")
@@ -119,6 +122,7 @@ def login(body: Login, response: Response):
             valid=False
         if not user or not valid:
             raise HTTPException(401,"Invalid credentials")
+        event(db,user["organization_id"],user["id"],"auth.login")
         return issue(db,response,user["id"],user["organization_id"])
 
 @app.post("/api/v1/auth/logout")
@@ -133,12 +137,56 @@ def logout(response: Response,stratum_session: str | None=Cookie(default=None)):
 def me(user=Depends(principal)):
     return user
 
-def owned(db, doc_id, user, lock=False):
-    row=db.execute(text("SELECT * FROM documents WHERE id=:id AND organization_id=:org"+(" FOR UPDATE" if lock else "")),
-                   {"id":doc_id,"org":user["organization_id"]}).mappings().first()
+def owns_or_granted():
+    return """d.organization_id=:org AND (d.visibility='organization' OR d.owner_id=:uid
+      OR EXISTS(SELECT 1 FROM document_access_rules a WHERE a.document_id=d.id AND a.user_id=:uid))"""
+
+def owned(db, doc_id, user, lock=False, write=False):
+    clause=owns_or_granted() if not write else "d.organization_id=:org AND d.owner_id=:uid"
+    row=db.execute(text("SELECT d.* FROM documents d WHERE d.id=:id AND "+clause+(" FOR UPDATE OF d" if lock else "")),
+                   {"id":doc_id,"org":user["organization_id"],"uid":user["user_id"]}).mappings().first()
     if not row:
         raise HTTPException(404,"Document not found")
     return dict(row)
+
+class Invite(BaseModel):
+    email: EmailStr
+
+class AcceptInvite(BaseModel):
+    token: str = Field(min_length=30,max_length=100)
+    email: EmailStr
+    password: str = Field(min_length=12,max_length=128)
+
+@app.post("/api/v1/organizations/invitations",status_code=201)
+def invite(body: Invite,user=Depends(principal)):
+    if user["role"]!="owner":
+        raise HTTPException(403,"Owner required")
+    token=secrets.token_urlsafe(32)
+    with Session.begin() as db:
+        db.execute(text("""INSERT INTO organization_invitations(token_hash,organization_id,email,expires_at)
+          VALUES(:hash,:org,:email,now()+interval '24 hours')"""),{"hash":digest(token),"org":user["organization_id"],"email":str(body.email).lower()})
+        event(db,user["organization_id"],user["user_id"],"organization.invite")
+    return {"token":token,"expires_in_hours":24}
+
+@app.post("/api/v1/auth/accept-invite",status_code=201)
+def accept_invite(body: AcceptInvite,response: Response):
+    uid=uuid4()
+    try:
+        with Session.begin() as db:
+            invitation=db.execute(text("""SELECT organization_id FROM organization_invitations
+                WHERE token_hash=:hash AND email=:email AND used_at IS NULL AND expires_at>now() FOR UPDATE"""),
+                {"hash":digest(body.token),"email":str(body.email).lower()}).mappings().first()
+            if not invitation:
+                raise HTTPException(404,"Invalid or expired invitation")
+            org=invitation["organization_id"]
+            db.execute(text("INSERT INTO users(id,email,password_hash) VALUES(:id,:email,:pw)"),
+                {"id":uid,"email":str(body.email).lower(),"pw":hasher.hash(body.password)})
+            db.execute(text("INSERT INTO memberships(organization_id,user_id,role) VALUES(:org,:id,'member')"),{"org":org,"id":uid})
+            db.execute(text("UPDATE organization_invitations SET used_at=now() WHERE token_hash=:hash"),{"hash":digest(body.token)})
+            event(db,org,uid,"organization.join")
+            return issue(db,response,uid,org)
+    except IntegrityError:
+        raise HTTPException(409,"Account could not be created")
 
 def enqueue(doc_id):
     try:
@@ -149,11 +197,10 @@ def enqueue(doc_id):
             db.execute(text("UPDATE documents SET status='failed',error='Queue unavailable; retry later' WHERE id=:id AND status='queued'"),{"id":doc_id})
         return False
 
-@app.post("/api/v1/documents",status_code=201)
-def upload(file: UploadFile=File(...),department: str=Form("General"),user=Depends(principal)):
-    if department not in DEPARTMENTS:
-        raise HTTPException(422,"Invalid department")
-    filename=Path((file.filename or "").replace("\\","/")).name
+def upload_record(file,department,visibility,user,previous=None):
+    if department not in DEPARTMENTS or visibility not in {"organization","private"}:
+        raise HTTPException(422,"Invalid department or visibility")
+    filename=Path((file.filename or "").replace(chr(92),"/")).name
     if not filename or len(filename)>255 or any(ord(c)<32 for c in filename):
         raise HTTPException(422,"Invalid filename")
     data=file.file.read(MAX_BYTES+1)
@@ -163,32 +210,113 @@ def upload(file: UploadFile=File(...),department: str=Form("General"),user=Depen
         raise HTTPException(422,str(e))
     doc_id=uuid4()
     org=user["organization_id"]
-    path=root / str(org) / str(doc_id)
-    path.parent.mkdir(parents=True,exist_ok=True)
     sha=hashlib.sha256(data).hexdigest()
+    driver=default_driver()
+    stored=False
     try:
         with Session.begin() as db:
-            db.execute(text("""INSERT INTO documents(id,organization_id,owner_id,filename,department,format,sha256,size_bytes,status)
-                VALUES(:id,:org,:uid,:name,:dept,:kind,:hash,:size,'queued')"""),
-                {"id":doc_id,"org":org,"uid":user["user_id"],"name":filename,"dept":department,"kind":kind,"hash":sha,"size":len(data)})
-            with path.open("xb") as stream:
-                stream.write(data)
+            family=doc_id
+            version=1
+            if previous is not None:
+                old=owned(db,previous,user,True,True)
+                family=old["family_id"]
+                next_version=db.execute(text("SELECT next_version FROM document_families WHERE id=:family AND organization_id=:org FOR UPDATE"),
+                    {"org":org,"family":family}).scalar_one()
+                newest=db.execute(text("SELECT max(version) FROM documents WHERE organization_id=:org AND family_id=:family"),
+                    {"org":org,"family":family}).scalar_one()
+                if old["version"]!=newest:
+                    raise HTTPException(409,"Create new versions from the latest version")
+                version=next_version
+                db.execute(text("UPDATE document_families SET next_version=next_version+1 WHERE id=:family"),{"family":family})
+                department,visibility=old["department"],old["visibility"]
+            else:
+                db.execute(text("INSERT INTO document_families(id,organization_id,owner_id,next_version) VALUES(:id,:org,:uid,2)"),
+                           {"id":family,"org":org,"uid":user["user_id"]})
+            db.execute(text("""INSERT INTO documents(id,organization_id,owner_id,filename,department,format,sha256,size_bytes,status,family_id,version,visibility,storage_driver)
+                VALUES(:id,:org,:uid,:name,:dept,:kind,:hash,:size,'queued',:family,:version,:visibility,:driver)"""),
+                {"id":doc_id,"org":org,"uid":user["user_id"],"name":filename,"dept":department,"kind":kind,"hash":sha,"size":len(data),
+                 "family":family,"version":version,"visibility":visibility,"driver":driver})
+            if previous is not None:
+                db.execute(text("""INSERT INTO document_access_rules(document_id,user_id)
+                  SELECT :new,user_id FROM document_access_rules WHERE document_id=:old"""),{"new":doc_id,"old":previous})
+            put(driver,org,doc_id,data)
+            stored=True
+            event(db,org,user["user_id"],"document.version" if previous else "document.upload",doc_id)
     except IntegrityError:
-        path.unlink(missing_ok=True)
-        raise HTTPException(409,"Identical document already exists in this organization")
-    except Exception:
-        path.unlink(missing_ok=True)
+        if stored:remove(driver,org,doc_id)
+        raise HTTPException(409,"Identical document already uploaded or version conflict")
+    except HTTPException:
         raise
-    return {"id":doc_id,"status":"queued" if enqueue(doc_id) else "failed"}
+    except Exception:
+        # Object key is unique even when a put fails partway through.
+        try:remove(driver,org,doc_id)
+        except Exception:pass
+        raise HTTPException(503,"Storage or database unavailable")
+    return {"id":doc_id,"version":version,"status":"queued" if enqueue(doc_id) else "failed"}
+
+@app.post("/api/v1/documents",status_code=201)
+def upload(file: UploadFile=File(...),department: str=Form("General"),visibility: str=Form("organization"),user=Depends(principal)):
+    return upload_record(file,department,visibility,user)
+
+@app.post("/api/v1/documents/{doc_id}/versions",status_code=201)
+def new_version(doc_id: UUID,file: UploadFile=File(...),user=Depends(principal)):
+    return upload_record(file,"General","organization",user,doc_id)
+
+@app.get("/api/v1/documents/{doc_id}/versions")
+def versions(doc_id: UUID,user=Depends(principal)):
+    with Session() as db:
+        row=owned(db,doc_id,user)
+        return [dict(r) for r in db.execute(text("SELECT d.id,d.filename,d.version,d.status,d.created_at FROM documents d WHERE d.family_id=:family AND "+owns_or_granted()+" ORDER BY d.version"),
+                {"family":row["family_id"],"org":user["organization_id"],"uid":user["user_id"]}).mappings()]
+
+class Grant(BaseModel):
+    email: EmailStr
+
+@app.post("/api/v1/documents/{doc_id}/grants",status_code=201)
+def grant(doc_id: UUID,body: Grant,user=Depends(principal)):
+    with Session.begin() as db:
+        row=owned(db,doc_id,user,True,True)
+        target=db.execute(text("""SELECT u.id FROM users u JOIN memberships m ON u.id=m.user_id
+          WHERE m.organization_id=:org AND u.email=:email"""),{"org":user["organization_id"],"email":str(body.email).lower()}).scalar_one_or_none()
+        if not target:
+            raise HTTPException(404,"Organization member not found")
+        db.execute(text("SELECT id FROM document_families WHERE id=:family FOR UPDATE"),{"family":row["family_id"]})
+        db.execute(text("""INSERT INTO document_access_rules(document_id,user_id)
+          SELECT id,:target FROM documents WHERE family_id=:family AND organization_id=:org ON CONFLICT DO NOTHING"""),
+          {"family":row["family_id"],"target":target,"org":user["organization_id"]})
+        event(db,user["organization_id"],user["user_id"],"document.grant",doc_id)
+    return {"status":"granted","user_id":target}
+
+@app.delete("/api/v1/documents/{doc_id}/grants/{member_id}")
+def revoke(doc_id: UUID,member_id: UUID,user=Depends(principal)):
+    with Session.begin() as db:
+        row=owned(db,doc_id,user,True,True)
+        db.execute(text("SELECT id FROM document_families WHERE id=:family FOR UPDATE"),{"family":row["family_id"]})
+        db.execute(text("""DELETE FROM document_access_rules WHERE user_id=:member AND document_id IN
+          (SELECT id FROM documents WHERE family_id=:family AND organization_id=:org)"""),
+          {"family":row["family_id"],"org":user["organization_id"],"member":member_id})
+        event(db,user["organization_id"],user["user_id"],"document.revoke",doc_id)
+    return {"status":"revoked"}
+
+@app.get("/api/v1/audit")
+def audit_log(limit:int=50,offset:int=0,user=Depends(principal)):
+    if user["role"]!="owner":
+        raise HTTPException(403,"Owner required")
+    if not 1<=limit<=100 or offset<0:
+        raise HTTPException(422,"Invalid pagination")
+    with Session() as db:
+        return [dict(r) for r in db.execute(text("""SELECT id,actor_id,action,document_id,created_at FROM audit_events
+          WHERE organization_id=:org ORDER BY id DESC LIMIT :limit OFFSET :offset"""),
+          {"org":user["organization_id"],"limit":limit,"offset":offset}).mappings()]
 
 @app.get("/api/v1/documents")
 def listing(limit: int=50,offset: int=0,user=Depends(principal)):
     if not 1<=limit<=100 or offset<0:
         raise HTTPException(422,"Invalid pagination")
     with Session() as db:
-        return [dict(row) for row in db.execute(text("""SELECT id,filename,department,format,size_bytes,status,error,created_at
-            FROM documents WHERE organization_id=:org ORDER BY created_at DESC,id LIMIT :limit OFFSET :offset"""),
-            {"org":user["organization_id"],"limit":limit,"offset":offset}).mappings()]
+        return [dict(row) for row in db.execute(text("""SELECT d.id,d.filename,d.department,d.format,d.size_bytes,d.status,d.error,d.created_at,d.family_id,d.version,d.visibility,(d.owner_id=:uid) AS can_manage
+            FROM documents d WHERE """+owns_or_granted()+" ORDER BY d.created_at DESC,d.id LIMIT :limit OFFSET :offset"),
+            {"org":user["organization_id"],"uid":user["user_id"],"limit":limit,"offset":offset}).mappings()]
 
 @app.get("/api/v1/documents/{doc_id}")
 def detail(doc_id: UUID,user=Depends(principal)):
@@ -196,34 +324,43 @@ def detail(doc_id: UUID,user=Depends(principal)):
         row=owned(db,doc_id,user)
         count=db.execute(text("SELECT count(*) FROM document_sections WHERE document_id=:id"),{"id":doc_id}).scalar_one()
         return {"id":row["id"],"filename":row["filename"],"department":row["department"],"format":row["format"],
-                "size_bytes":row["size_bytes"],"status":row["status"],"error":row["error"],"section_count":count}
+                "size_bytes":row["size_bytes"],"status":row["status"],"error":row["error"],"section_count":count,
+                "family_id":row["family_id"],"version":row["version"],"visibility":row["visibility"],"can_manage":row["owner_id"]==user["user_id"]}
 
 @app.get("/api/v1/documents/{doc_id}/sections")
 def sections(doc_id: UUID,limit: int=50,offset: int=0,user=Depends(principal)):
     if not 1<=limit<=100 or offset<0:
         raise HTTPException(422,"Invalid pagination")
     with Session() as db:
-        owned(db,doc_id,user)
+        document=owned(db,doc_id,user)
+        if document["status"]!="ready":
+            return []
         return [dict(row) for row in db.execute(text("""SELECT position,locator,content FROM document_sections
           WHERE document_id=:id ORDER BY position LIMIT :limit OFFSET :offset"""),{"id":doc_id,"limit":limit,"offset":offset}).mappings()]
 
 @app.post("/api/v1/documents/{doc_id}/retry")
 def retry(doc_id: UUID,user=Depends(principal)):
     with Session.begin() as db:
-        owned(db,doc_id,user,True)
+        owned(db,doc_id,user,True,True)
         changed=db.execute(text("""UPDATE documents SET status='queued',error=NULL,updated_at=now()
             WHERE id=:id AND (status='failed' OR (status IN ('queued','processing') AND updated_at<now()-interval '10 minutes'))"""),
             {"id":doc_id}).rowcount
         if not changed:
             raise HTTPException(409,"Document not retryable")
+        event(db,user["organization_id"],user["user_id"],"document.retry",doc_id)
     return {"status":"queued" if enqueue(doc_id) else "failed"}
 
 @app.delete("/api/v1/documents/{doc_id}")
 def delete(doc_id: UUID,user=Depends(principal)):
     with Session.begin() as db:
-        row=owned(db,doc_id,user,True)
+        row=owned(db,doc_id,user,True,True)
         if row["status"]=="processing":
             raise HTTPException(409,"Wait for processing to finish")
+        # Keep metadata on storage failure so deletion can be retried.
+        try:
+            remove(row["storage_driver"],user["organization_id"],doc_id)
+        except Exception:
+            raise HTTPException(503,"Storage unavailable; retry deletion later")
+        event(db,user["organization_id"],user["user_id"],"document.delete",doc_id)
         db.execute(text("DELETE FROM documents WHERE id=:id"),{"id":doc_id})
-    (root / str(user["organization_id"]) / str(doc_id)).unlink(missing_ok=True)
     return {"status":"deleted"}

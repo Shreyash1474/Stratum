@@ -2,6 +2,9 @@
 import csv
 import io
 import zipfile
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 from html.parser import HTMLParser
 from docx import Document
@@ -55,6 +58,21 @@ def validate(filename: str, data: bytes) -> str:
             raise ValueError("Binary content is not accepted as text")
     return ext[1:]
 
+def ocr_page(data: bytes, page_number: int) -> str:
+    if not shutil.which("pdftoppm") or not shutil.which("tesseract"):
+        raise ValueError("OCR tools unavailable")
+    with tempfile.TemporaryDirectory(prefix="stratum-ocr-") as temp:
+        source=Path(temp)/"source.pdf"
+        source.write_bytes(data)
+        prefix=Path(temp)/"page"
+        subprocess.run(["pdftoppm","-f",str(page_number),"-l",str(page_number),
+                        "-singlefile","-scale-to","1800","-png",str(source),str(prefix)],
+                       check=True,timeout=25,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        process=subprocess.run(["tesseract",str(prefix)+".png","stdout","-l","eng","--psm","6"],
+                               check=True,timeout=25,capture_output=True,text=True,
+                               env={**__import__("os").environ,"OMP_THREAD_LIMIT":"1"})
+        return process.stdout.strip()
+
 def parse(filename: str, data: bytes) -> list[tuple[str,str]]:
     kind = validate(filename, data)
     sections = []
@@ -72,8 +90,18 @@ def parse(filename: str, data: bytes) -> list[tuple[str,str]]:
         reader = PdfReader(io.BytesIO(data))
         if reader.is_encrypted or len(reader.pages) > 150:
             raise ValueError("Encrypted or oversized PDF")
+        ocr_count=0
         for i, page in enumerate(reader.pages, 1):
-            add(f"Page {i}", page.extract_text() or "")
+            content=(page.extract_text() or "").strip()
+            if not content:
+                ocr_count+=1
+                if ocr_count>10:
+                    raise ValueError("OCR page limit exceeded")
+                content=ocr_page(data,i)
+                if content:
+                    add(f"Page {i} (OCR)",content)
+            else:
+                add(f"Page {i}",content)
     elif kind == "docx":
         doc = Document(io.BytesIO(data))
         for i, p in enumerate(doc.paragraphs, 1):

@@ -9,16 +9,33 @@ class ParserTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder)
             manifest=generate(root)
-            self.assertEqual(len(manifest),70)
+            self.assertEqual(len(manifest),74)
             self.assertEqual(len({item["tenant"] for item in manifest}),2)
             kinds=set()
             for item in manifest:
                 file=root/item["path"]
                 sections=parse(file.name,file.read_bytes())
                 self.assertTrue(sections,item["path"])
-                self.assertIn(item["id"]," ".join(content for _,content in sections))
+                if item.get("scanned"):
+                    self.assertIn("STRATUM SCANNED DEMO"," ".join(content for _,content in sections))
+                    self.assertIn("OCR",sections[0][0])
+                else:
+                    self.assertIn(item.get("duplicate_of",item["id"])," ".join(content for _,content in sections))
                 kinds.add(file.suffix)
             self.assertEqual(len(kinds),7)
+    def test_local_storage_integrity(self):
+        from uuid import uuid4
+        from unittest.mock import patch
+        from app import storage
+        org,doc=uuid4(),uuid4()
+        with tempfile.TemporaryDirectory() as folder, patch.object(storage,"root",Path(folder)):
+            storage.put("local",org,doc,b"source bytes")
+            self.assertEqual(storage.read("local",org,doc),b"source bytes")
+            with self.assertRaises(FileNotFoundError):
+                storage.read("local",uuid4(),doc)
+            storage.remove("local",org,doc)
+            with self.assertRaises(FileNotFoundError):
+                storage.read("local",org,doc)
     def test_bad_signature(self):
         with self.assertRaises(ValueError):
             validate("fake.pdf",b"fake")

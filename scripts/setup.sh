@@ -2,7 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [[ "$(pwd -P)" == "$HOME/stratum" ]] || { echo "Run from the isolated ~/stratum checkout"; exit 1; }
-[[ "$(git remote get-url origin)" == *Shreyash1474/stratum* ]] || { echo "Unexpected Git remote"; exit 1; }
+remote="$(git remote get-url origin)"
+[[ "${remote,,}" == *shreyash1474/stratum* ]] || { echo "Unexpected Git remote"; exit 1; }
 docker info >/dev/null
 if [[ ! -f .env ]]; then
   umask 077

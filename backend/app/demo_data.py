@@ -73,6 +73,29 @@ def generate(out: Path):
                 else:
                     path.write_text("FICTIONAL DEMONSTRATION\n\n"+"\n\n".join(lines),encoding="utf-8")
                 manifest.append({"id":doc_id,"tenant":tenant,"department":dept,"classification":"demo","version":"1.0","path":str(path.relative_to(out)),"expected_facts":dict(pairs)})
+    # Explicit edge cases supplement the balanced 70-document collection.
+    from PIL import Image,ImageDraw,ImageFont
+    scan=out/"tenant-1"/"Operations"/"tenant-1-scan-01.pdf"
+    img=Image.new("RGB",(1400,700),"white")
+    draw=ImageDraw.Draw(img)
+    font=ImageFont.load_default(size=40)
+    for i,line in enumerate(["FICTIONAL DEMONSTRATION","Meridian Dynamics Group","STRATUM SCANNED DEMO","Document ID: tenant-1-scan-01","Inventory count: 950"]):
+        draw.text((50,60+i*90),line,fill="black",font=font)
+    img.save(scan,"PDF",resolution=150)
+    manifest.append({"id":"tenant-1-scan-01","tenant":"tenant-1","department":"Operations","classification":"demo","version":"1.0","path":str(scan.relative_to(out)),"expected_facts":{"Inventory count":950},"scanned":True})
+    old=next(m for m in manifest if m["id"]=="tenant-1-hr-03")
+    new=out/"tenant-1"/"HR"/"tenant-1-hr-03-v2.txt"
+    new.write_text("FICTIONAL DEMONSTRATION\n\nDocument ID: tenant-1-hr-03-v2\n\nSupersedes tenant-1-hr-03\n\nRemote work days per week: 3\n\nEffective date: 2027-01-01",encoding="utf-8")
+    manifest.append({"id":"tenant-1-hr-03-v2","tenant":"tenant-1","department":"HR","classification":"demo","version":"2.0","path":str(new.relative_to(out)),"supersedes":old["id"],"expected_facts":{"Remote work days per week":3,"Effective date":"2027-01-01"}})
+    import shutil
+    first=manifest[0]
+    original=out/first["path"]
+    duplicate=original.with_name("duplicate-"+original.name)
+    shutil.copyfile(original,duplicate)
+    manifest.append({**first,"id":"tenant-1-duplicate-01","duplicate_of":first["id"],"path":str(duplicate.relative_to(out))})
+    missing=out/"tenant-2"/"Legal"/"tenant-2-missing-01.txt"
+    missing.write_text("FICTIONAL DEMONSTRATION\n\nDocument ID: tenant-2-missing-01\n\nVendor contract draft; renewal date not specified.",encoding="utf-8")
+    manifest.append({"id":"tenant-2-missing-01","tenant":"tenant-2","department":"Legal","classification":"demo","version":"0.1","path":str(missing.relative_to(out)),"expected_facts":{"Renewal date":None}})
     (out/"manifest.json").write_text(json.dumps(manifest,indent=2,ensure_ascii=False),encoding="utf-8")
     return manifest
 if __name__=="__main__":
