@@ -2,6 +2,8 @@ import hashlib
 import os
 import secrets
 from pathlib import Path
+from datetime import date
+from typing import Literal
 from uuid import UUID, uuid4
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, VerificationError, InvalidHashError
@@ -15,6 +17,7 @@ from app.parsing import MAX_BYTES, validate
 from app.tasks import parse_document,enqueue_chunks,enqueue_index,cleanup_vectors
 from app.embedding import EmbeddingProvider,ModelInputError,ServiceUnavailable
 from app.dense import dense_search
+from app.retrieval import retrieve
 from app.chunking import Config,STRATEGIES,default_config
 from app.storage import default_driver,put,remove
 from app.audit import event
@@ -462,3 +465,27 @@ def search_dense(body:DenseQuery,user=Depends(principal)):
     except ModelInputError:raise HTTPException(422,"Query exceeds model limits")
     except ValueError:raise HTTPException(409,"Retrieval scope or model incompatible")
     except Exception:raise HTTPException(503,"Dense retrieval unavailable")
+
+class RetrievalQuery(DenseQuery):
+    mode:Literal["lexical","dense","hybrid"]="hybrid"
+    candidate_k:int=Field(default=20,ge=1,le=30)
+    k1:float=Field(default=1.5,gt=0,le=5)
+    b:float=Field(default=.75,ge=0,le=1)
+    rrf_k:int=Field(default=60,ge=1,le=1000)
+    lexical_weight:float=Field(default=1,gt=0,le=10)
+    dense_weight:float=Field(default=1,gt=0,le=10)
+    version:int|None=Field(default=None,ge=1)
+    created_after:date|None=None
+    created_before:date|None=None
+    collection:str|None=Field(default=None,pattern=r"^stratum_[0-9a-f]{32}$")
+
+@app.post("/api/v1/search")
+def search(body:RetrievalQuery,user=Depends(principal)):
+    if not body.query.strip():raise HTTPException(422,"Empty query")
+    if body.candidate_k<body.top_k:raise HTTPException(422,"candidate_k must be at least top_k")
+    if body.created_after and body.created_before and body.created_after>body.created_before:
+        raise HTTPException(422,"Invalid date range")
+    try:return retrieve(user,**body.model_dump())
+    except ModelInputError:raise HTTPException(422,"Query exceeds model limits")
+    except ValueError:raise HTTPException(409,"Retrieval scope or model incompatible")
+    except Exception:raise HTTPException(503,"Retrieval unavailable")
