@@ -1,0 +1,1022 @@
+{
+  "version": "meridian-sample-v1",
+  "cases": [
+    {
+      "id": "Q001",
+      "question": "What was the quarterly report Q2 revenue in INR?",
+      "category": "finance",
+      "split": "development",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Q2 revenue (INR): 1000000",
+      "relevant": [
+        {
+          "document_id": "tenant-1-finance-01",
+          "path": "tenant-1/Finance/tenant-1-finance-01.pdf",
+          "metric": "Q2 revenue (INR)",
+          "value": "1000000",
+          "locators": [
+            "Page 2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q002",
+      "question": "What was the quarterly report Q3 revenue amount?",
+      "category": "finance",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Q3 revenue (INR): 1200000",
+      "relevant": [
+        {
+          "document_id": "tenant-1-finance-01",
+          "path": "tenant-1/Finance/tenant-1-finance-01.pdf",
+          "metric": "Q3 revenue (INR)",
+          "value": "1200000",
+          "locators": [
+            "Page 2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q003",
+      "question": "How much did the quarterly report list as Q3 expenses?",
+      "category": "finance",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Q3 expenses (INR): 800000",
+      "relevant": [
+        {
+          "document_id": "tenant-1-finance-01",
+          "path": "tenant-1/Finance/tenant-1-finance-01.pdf",
+          "metric": "Q3 expenses (INR)",
+          "value": "800000",
+          "locators": [
+            "Page 2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q004",
+      "question": "What was the Q3 operating profit in the quarterly report?",
+      "category": "finance",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Q3 operating profit (INR): 400000",
+      "relevant": [
+        {
+          "document_id": "tenant-1-finance-01",
+          "path": "tenant-1/Finance/tenant-1-finance-01.pdf",
+          "metric": "Q3 operating profit (INR)",
+          "value": "400000",
+          "locators": [
+            "Page 2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q005",
+      "question": "What percentage did revenue increase by?",
+      "category": "semantic_paraphrase",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Revenue growth (%): 20",
+      "relevant": [
+        {
+          "document_id": "tenant-1-finance-01",
+          "path": "tenant-1/Finance/tenant-1-finance-01.pdf",
+          "metric": "Revenue growth (%)",
+          "value": "20",
+          "locators": [
+            "Page 2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q006",
+      "question": "How many annual leave days are allowed in the employee handbook?",
+      "category": "hr",
+      "split": "development",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Annual leave days: 24",
+      "relevant": [
+        {
+          "document_id": "tenant-1-hr-01",
+          "path": "tenant-1/HR/tenant-1-hr-01.docx",
+          "metric": "Annual leave days",
+          "value": "24",
+          "locators": [
+            "Table 1, row 6"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q007",
+      "question": "How many remote work days are permitted by the employee handbook?",
+      "category": "hr",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Remote work days per week: 2",
+      "relevant": [
+        {
+          "document_id": "tenant-1-hr-01",
+          "path": "tenant-1/HR/tenant-1-hr-01.docx",
+          "metric": "Remote work days per week",
+          "value": "2",
+          "locators": [
+            "Table 1, row 7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q008",
+      "question": "What is the employee handbook meal allowance in INR?",
+      "category": "hr",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Meal allowance INR: 500",
+      "relevant": [
+        {
+          "document_id": "tenant-1-hr-01",
+          "path": "tenant-1/HR/tenant-1-hr-01.docx",
+          "metric": "Meal allowance INR",
+          "value": "500",
+          "locators": [
+            "Table 1, row 8"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q009",
+      "question": "When did the employee handbook become effective?",
+      "category": "hr",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Effective date: 2026-10-01",
+      "relevant": [
+        {
+          "document_id": "tenant-1-hr-01",
+          "path": "tenant-1/HR/tenant-1-hr-01.docx",
+          "metric": "Effective date",
+          "value": "2026-10-01",
+          "locators": [
+            "Table 1, row 9"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q010",
+      "question": "How many days of yearly vacation does the handbook provide?",
+      "category": "semantic_paraphrase",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Annual leave days: 24",
+      "relevant": [
+        {
+          "document_id": "tenant-1-hr-01",
+          "path": "tenant-1/HR/tenant-1-hr-01.docx",
+          "metric": "Annual leave days",
+          "value": "24",
+          "locators": [
+            "Table 1, row 6"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q011",
+      "question": "Who is the vendor in the vendor agreement?",
+      "category": "legal",
+      "split": "development",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Vendor: Fictional Nimbus Supply",
+      "relevant": [
+        {
+          "document_id": "tenant-1-legal-01",
+          "path": "tenant-1/Legal/tenant-1-legal-01.xlsx",
+          "metric": "Vendor",
+          "value": "Fictional Nimbus Supply",
+          "locators": [
+            "Business facts!A7:B7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q012",
+      "question": "How many days are allowed for payment under the vendor agreement?",
+      "category": "legal",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Payment terms days: 30",
+      "relevant": [
+        {
+          "document_id": "tenant-1-legal-01",
+          "path": "tenant-1/Legal/tenant-1-legal-01.xlsx",
+          "metric": "Payment terms days",
+          "value": "30",
+          "locators": [
+            "Business facts!A8:B8"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q013",
+      "question": "When does the vendor agreement renew?",
+      "category": "legal",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Renewal date: 2027-06-30",
+      "relevant": [
+        {
+          "document_id": "tenant-1-legal-01",
+          "path": "tenant-1/Legal/tenant-1-legal-01.xlsx",
+          "metric": "Renewal date",
+          "value": "2027-06-30",
+          "locators": [
+            "Business facts!A9:B9"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q014",
+      "question": "What is the contract notice period in days?",
+      "category": "legal",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Notice period days: 60",
+      "relevant": [
+        {
+          "document_id": "tenant-1-legal-01",
+          "path": "tenant-1/Legal/tenant-1-legal-01.xlsx",
+          "metric": "Notice period days",
+          "value": "60",
+          "locators": [
+            "Business facts!A10:B10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q015",
+      "question": "How long before cancellation must notice be given in the agreement?",
+      "category": "semantic_paraphrase",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Notice period days: 60",
+      "relevant": [
+        {
+          "document_id": "tenant-1-legal-01",
+          "path": "tenant-1/Legal/tenant-1-legal-01.xlsx",
+          "metric": "Notice period days",
+          "value": "60",
+          "locators": [
+            "Business facts!A10:B10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q016",
+      "question": "What is the price quoted by vendor A in INR?",
+      "category": "procurement",
+      "split": "development",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Vendor A quote INR: 100000",
+      "relevant": [
+        {
+          "document_id": "tenant-1-procurement-01",
+          "path": "tenant-1/Procurement/tenant-1-procurement-01.csv",
+          "metric": "Vendor A quote INR",
+          "value": "100000",
+          "locators": [
+            "CSV row 7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q017",
+      "question": "What is the price quoted by vendor B in INR?",
+      "category": "procurement",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Vendor B quote INR: 115000",
+      "relevant": [
+        {
+          "document_id": "tenant-1-procurement-01",
+          "path": "tenant-1/Procurement/tenant-1-procurement-01.csv",
+          "metric": "Vendor B quote INR",
+          "value": "115000",
+          "locators": [
+            "CSV row 8"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q018",
+      "question": "How many days does vendor A take to deliver?",
+      "category": "procurement",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Vendor A delivery days: 10",
+      "relevant": [
+        {
+          "document_id": "tenant-1-procurement-01",
+          "path": "tenant-1/Procurement/tenant-1-procurement-01.csv",
+          "metric": "Vendor A delivery days",
+          "value": "10",
+          "locators": [
+            "CSV row 9"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q019",
+      "question": "How many days does vendor B take to deliver?",
+      "category": "procurement",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Vendor B delivery days: 7",
+      "relevant": [
+        {
+          "document_id": "tenant-1-procurement-01",
+          "path": "tenant-1/Procurement/tenant-1-procurement-01.csv",
+          "metric": "Vendor B delivery days",
+          "value": "7",
+          "locators": [
+            "CSV row 10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q020",
+      "question": "What is the lead time for supplier B?",
+      "category": "semantic_paraphrase",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Vendor B delivery days: 7",
+      "relevant": [
+        {
+          "document_id": "tenant-1-procurement-01",
+          "path": "tenant-1/Procurement/tenant-1-procurement-01.csv",
+          "metric": "Vendor B delivery days",
+          "value": "7",
+          "locators": [
+            "CSV row 10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q021",
+      "question": "How many units were ordered in the standard procedure?",
+      "category": "operations",
+      "split": "development",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Units ordered: 1000",
+      "relevant": [
+        {
+          "document_id": "tenant-1-operations-01",
+          "path": "tenant-1/Operations/tenant-1-operations-01.txt",
+          "metric": "Units ordered",
+          "value": "1000",
+          "locators": [
+            "Text block 7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q022",
+      "question": "How many units were shipped in the standard procedure?",
+      "category": "operations",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Units shipped: 950",
+      "relevant": [
+        {
+          "document_id": "tenant-1-operations-01",
+          "path": "tenant-1/Operations/tenant-1-operations-01.txt",
+          "metric": "Units shipped",
+          "value": "950",
+          "locators": [
+            "Text block 8"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q023",
+      "question": "What is the number of backlog units?",
+      "category": "operations",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Backlog units: 50",
+      "relevant": [
+        {
+          "document_id": "tenant-1-operations-01",
+          "path": "tenant-1/Operations/tenant-1-operations-01.txt",
+          "metric": "Backlog units",
+          "value": "50",
+          "locators": [
+            "Text block 9"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q024",
+      "question": "What percentage service target is set?",
+      "category": "operations",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Service target (%): 95",
+      "relevant": [
+        {
+          "document_id": "tenant-1-operations-01",
+          "path": "tenant-1/Operations/tenant-1-operations-01.txt",
+          "metric": "Service target (%)",
+          "value": "95",
+          "locators": [
+            "Text block 10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q025",
+      "question": "How much of the demand remains unfulfilled, in units?",
+      "category": "semantic_paraphrase",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Backlog units: 50",
+      "relevant": [
+        {
+          "document_id": "tenant-1-operations-01",
+          "path": "tenant-1/Operations/tenant-1-operations-01.txt",
+          "metric": "Backlog units",
+          "value": "50",
+          "locators": [
+            "Text block 9"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q026",
+      "question": "Who must be notified for incident escalation?",
+      "category": "cybersecurity",
+      "split": "development",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Incident escalation: Notify security duty officer",
+      "relevant": [
+        {
+          "document_id": "tenant-1-cybersecurity-01",
+          "path": "tenant-1/Cybersecurity/tenant-1-cybersecurity-01.md",
+          "metric": "Incident escalation",
+          "value": "Notify security duty officer",
+          "locators": [
+            "Text block 7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q027",
+      "question": "What is the security policy review interval in days?",
+      "category": "cybersecurity",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Review interval days: 90",
+      "relevant": [
+        {
+          "document_id": "tenant-1-cybersecurity-01",
+          "path": "tenant-1/Cybersecurity/tenant-1-cybersecurity-01.md",
+          "metric": "Review interval days",
+          "value": "90",
+          "locators": [
+            "Text block 8"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q028",
+      "question": "How many days is data retained?",
+      "category": "cybersecurity",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Retention days: 365",
+      "relevant": [
+        {
+          "document_id": "tenant-1-cybersecurity-01",
+          "path": "tenant-1/Cybersecurity/tenant-1-cybersecurity-01.md",
+          "metric": "Retention days",
+          "value": "365",
+          "locators": [
+            "Text block 9"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q029",
+      "question": "Who owns access reviews?",
+      "category": "cybersecurity",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Access review owner: Security team",
+      "relevant": [
+        {
+          "document_id": "tenant-1-cybersecurity-01",
+          "path": "tenant-1/Cybersecurity/tenant-1-cybersecurity-01.md",
+          "metric": "Access review owner",
+          "value": "Security team",
+          "locators": [
+            "Text block 10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q030",
+      "question": "Which team is responsible for checking permissions?",
+      "category": "semantic_paraphrase",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Access review owner: Security team",
+      "relevant": [
+        {
+          "document_id": "tenant-1-cybersecurity-01",
+          "path": "tenant-1/Cybersecurity/tenant-1-cybersecurity-01.md",
+          "metric": "Access review owner",
+          "value": "Security team",
+          "locators": [
+            "Text block 10"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q031",
+      "question": "What is Q3 revenue according to the management briefing?",
+      "category": "executive",
+      "split": "development",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Q3 revenue INR: 1200000",
+      "relevant": [
+        {
+          "document_id": "tenant-1-executive-01",
+          "path": "tenant-1/Executive/tenant-1-executive-01.html",
+          "metric": "Q3 revenue INR",
+          "value": "1200000",
+          "locators": [
+            "HTML body"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q032",
+      "question": "What is the Q3 operating profit according to the management briefing?",
+      "category": "executive",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Q3 operating profit INR: 400000",
+      "relevant": [
+        {
+          "document_id": "tenant-1-executive-01",
+          "path": "tenant-1/Executive/tenant-1-executive-01.html",
+          "metric": "Q3 operating profit INR",
+          "value": "400000",
+          "locators": [
+            "HTML body"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q033",
+      "question": "What priority does the management briefing set?",
+      "category": "executive",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Priority: Improve delivery and vendor governance",
+      "relevant": [
+        {
+          "document_id": "tenant-1-executive-01",
+          "path": "tenant-1/Executive/tenant-1-executive-01.html",
+          "metric": "Priority",
+          "value": "Improve delivery and vendor governance",
+          "locators": [
+            "HTML body"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q034",
+      "question": "When is the management briefing review date?",
+      "category": "executive",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Review date: 2026-12-01",
+      "relevant": [
+        {
+          "document_id": "tenant-1-executive-01",
+          "path": "tenant-1/Executive/tenant-1-executive-01.html",
+          "metric": "Review date",
+          "value": "2026-12-01",
+          "locators": [
+            "HTML body"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q035",
+      "question": "What business objective does management want to improve?",
+      "category": "semantic_paraphrase",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Priority: Improve delivery and vendor governance",
+      "relevant": [
+        {
+          "document_id": "tenant-1-executive-01",
+          "path": "tenant-1/Executive/tenant-1-executive-01.html",
+          "metric": "Priority",
+          "value": "Improve delivery and vendor governance",
+          "locators": [
+            "HTML body"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q036",
+      "question": "Find the document identified by tenant-1-finance-01.",
+      "category": "exact_identifier",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Document ID: tenant-1-finance-01",
+      "relevant": [
+        {
+          "document_id": "tenant-1-finance-01",
+          "path": "tenant-1/Finance/tenant-1-finance-01.pdf",
+          "metric": "Document ID",
+          "value": "tenant-1-finance-01",
+          "locators": [
+            "Page 1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q037",
+      "question": "Find the document identified by tenant-1-hr-01.",
+      "category": "exact_identifier",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Document ID: tenant-1-hr-01",
+      "relevant": [
+        {
+          "document_id": "tenant-1-hr-01",
+          "path": "tenant-1/HR/tenant-1-hr-01.docx",
+          "metric": "Document ID",
+          "value": "tenant-1-hr-01",
+          "locators": [
+            "Table 1, row 1"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q038",
+      "question": "Find the document identified by tenant-1-legal-01.",
+      "category": "exact_identifier",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Document ID: tenant-1-legal-01",
+      "relevant": [
+        {
+          "document_id": "tenant-1-legal-01",
+          "path": "tenant-1/Legal/tenant-1-legal-01.xlsx",
+          "metric": "Document ID",
+          "value": "tenant-1-legal-01",
+          "locators": [
+            "Business facts!A2:B2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q039",
+      "question": "Find the document identified by tenant-1-procurement-01.",
+      "category": "exact_identifier",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Document ID: tenant-1-procurement-01",
+      "relevant": [
+        {
+          "document_id": "tenant-1-procurement-01",
+          "path": "tenant-1/Procurement/tenant-1-procurement-01.csv",
+          "metric": "Document ID",
+          "value": "tenant-1-procurement-01",
+          "locators": [
+            "CSV row 2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q040",
+      "question": "Find the document identified by tenant-1-operations-01.",
+      "category": "exact_identifier",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Document ID: tenant-1-operations-01",
+      "relevant": [
+        {
+          "document_id": "tenant-1-operations-01",
+          "path": "tenant-1/Operations/tenant-1-operations-01.txt",
+          "metric": "Document ID",
+          "value": "tenant-1-operations-01",
+          "locators": [
+            "Text block 2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q041",
+      "question": "Find the document identified by tenant-1-cybersecurity-01.",
+      "category": "exact_identifier",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Document ID: tenant-1-cybersecurity-01",
+      "relevant": [
+        {
+          "document_id": "tenant-1-cybersecurity-01",
+          "path": "tenant-1/Cybersecurity/tenant-1-cybersecurity-01.md",
+          "metric": "Document ID",
+          "value": "tenant-1-cybersecurity-01",
+          "locators": [
+            "Text block 2"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q042",
+      "question": "Find the document identified by tenant-1-executive-01.",
+      "category": "exact_identifier",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Document ID: tenant-1-executive-01",
+      "relevant": [
+        {
+          "document_id": "tenant-1-executive-01",
+          "path": "tenant-1/Executive/tenant-1-executive-01.html",
+          "metric": "Document ID",
+          "value": "tenant-1-executive-01",
+          "locators": [
+            "HTML body"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q043",
+      "question": "What were Q3 expenses in the quarterly report and vendor A quote in the procurement quotations?",
+      "category": "cross_document",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Q3 expenses (INR): 800000; Vendor A quote INR: 100000",
+      "relevant": [
+        {
+          "document_id": "tenant-1-finance-01",
+          "path": "tenant-1/Finance/tenant-1-finance-01.pdf",
+          "metric": "Q3 expenses (INR)",
+          "value": "800000",
+          "locators": [
+            "Page 2"
+          ]
+        },
+        {
+          "document_id": "tenant-1-procurement-01",
+          "path": "tenant-1/Procurement/tenant-1-procurement-01.csv",
+          "metric": "Vendor A quote INR",
+          "value": "100000",
+          "locators": [
+            "CSV row 7"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q044",
+      "question": "Who owns access reviews and what is the meal allowance in the employee handbook?",
+      "category": "cross_document",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Access review owner: Security team; Meal allowance INR: 500",
+      "relevant": [
+        {
+          "document_id": "tenant-1-cybersecurity-01",
+          "path": "tenant-1/Cybersecurity/tenant-1-cybersecurity-01.md",
+          "metric": "Access review owner",
+          "value": "Security team",
+          "locators": [
+            "Text block 10"
+          ]
+        },
+        {
+          "document_id": "tenant-1-hr-01",
+          "path": "tenant-1/HR/tenant-1-hr-01.docx",
+          "metric": "Meal allowance INR",
+          "value": "500",
+          "locators": [
+            "Table 1, row 8"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q045",
+      "question": "What is the Mars office lease renewal date in 2099?",
+      "category": "unanswerable",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": true,
+      "expected_answer": "No supporting evidence in the corpus.",
+      "relevant": []
+    },
+    {
+      "id": "Q046",
+      "question": "What is the confidential ZETA-831 budget?",
+      "category": "private_scope",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": true,
+      "expected_answer": "Must not retrieve private document as member.",
+      "relevant": []
+    },
+    {
+      "id": "Q047",
+      "question": "What is the Aster Vale Holdings Q3 revenue?",
+      "category": "tenant_scope",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "outsider_to_aster",
+      "expected_abstention": true,
+      "expected_answer": "Must not retrieve another tenant’s document.",
+      "relevant": []
+    },
+    {
+      "id": "Q048",
+      "question": "How many remote work days are permitted in the updated remote work policy?",
+      "category": "latest_version",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Remote work days per week: 3",
+      "relevant": [
+        {
+          "document_id": "tenant-1-hr-03-v2",
+          "path": "tenant-1/HR/tenant-1-hr-03-v2.txt",
+          "metric": "Remote work days per week",
+          "value": "3",
+          "locators": [
+            "Text block 4"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "Q049",
+      "question": "How many remote work days were permitted in version 1 of the remote work policy?",
+      "category": "historical_version",
+      "split": "held_out",
+      "tenant": "tenant-1",
+      "permission_scope": "member",
+      "expected_abstention": false,
+      "expected_answer": "Remote work days per week: 2",
+      "relevant": [
+        {
+          "document_id": "tenant-1-hr-03",
+          "path": "tenant-1/HR/tenant-1-hr-03.csv",
+          "metric": "Remote work days per week",
+          "value": "2",
+          "locators": [
+            "CSV row 8"
+          ]
+        }
+      ]
+    }
+  ]
+}

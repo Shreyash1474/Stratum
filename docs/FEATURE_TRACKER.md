@@ -50,3 +50,23 @@ not a production deployment or security certification.
 ## Batch 2 — Core RAG and Retrieval
 
 Awaiting approved Batch 2 development prompt.
+
+## Batch 2 — Core RAG System
+
+| Feature | Status |
+|---|---|
+| Document chunking | Verified |
+| Embedding inference | Verified |
+| Qdrant vector indexing | Verified |
+| Hybrid retrieval and RRF | Verified |
+| Cross-encoder reranking | Verified |
+| Grounded LLM generation | Verified |
+| Citation authorization | Verified |
+| Conversation persistence | Verified |
+| Retrieval inspection studio | Verified |
+| Knowledge assistant frontend | Verified |
+| Retrieval evaluation | Verified |
+| Final UI/UX refinement | Deferred |
+| Separate MiniLM benchmark | Deferred |
+
+See BATCH2_COMPLETION.md for acceptance results.
