@@ -714,3 +714,20 @@ async def chat_stream(body:ChatQuery,request:Request,user=Depends(principal)):
 # Opt-in supervisor endpoint; the proven Batch 2/3B chat endpoints are unchanged.
 from app.agent_api import router as agent_router
 app.include_router(agent_router(principal))
+
+from app.contract_intelligence import AnalysisRequest, analyze as analyze_contracts
+from app.agent_api import guarded as guarded_contracts
+
+@app.post("/api/v1/business/clauses")
+def business_clauses(body: AnalysisRequest, save_report:bool=False, user=Depends(principal)):
+    result=guarded_contracts(analyze_contracts,user,body)
+    if save_report:
+        from app.business_reports import from_clauses
+        from app.tool_registry import ToolError
+        try:result["report_id"]=from_clauses(user,body,result)
+        except ToolError as exc:result["report_error"]=exc.reason or exc.category
+        except Exception:result["report_error"]="report_unavailable"
+    return result
+
+from app.report_api import router as report_router
+app.include_router(report_router(principal))

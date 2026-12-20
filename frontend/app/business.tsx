@@ -1,5 +1,6 @@
 "use client";
 import {useState} from "react";
+import {ReportExports} from "./reports";
 
 type Doc={id:string;filename:string;format:string;status:string;version:number};
 type Column={name:string;original:string;missing:number;kinds:Record<string,number>};
@@ -19,19 +20,23 @@ export function BusinessStudio({docs}:{docs:Doc[]}){
  const [doc,setDoc]=useState(""),[sheet,setSheet]=useState(""),[sheets,setSheets]=useState<{name:string;rows:number;columns:number}[]>([]);
  const [range,setRange]=useState([1,5,1,6]),[columns,setColumns]=useState<Column[]>([]),[duplicates,setDuplicates]=useState<number[]>([]);
  const [operation,setOperation]=useState("sum"),[unit,setUnit]=useState("money"),[value,setValue]=useState(""),[comparison,setComparison]=useState(""),[group,setGroup]=useState(""),[period,setPeriod]=useState(""),[current,setCurrent]=useState(""),[previous,setPrevious]=useState(""),[currencyColumn,setCurrencyColumn]=useState(""),[currency,setCurrency]=useState(""),[filterColumn,setFilterColumn]=useState(""),[filterValue,setFilterValue]=useState("");
+ const [saveReport,setSaveReport]=useState(false),[reportId,setReportId]=useState(""),[reportError,setReportError]=useState("");
  const [result,setResult]=useState<Result|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const selected=docs.find(d=>d.id===doc);
  const rangeArgs=()=>({document_id:doc,sheet:selected?.format==="xlsx"?sheet:null,start_row:range[0],end_row:range[1],start_column:range[2],end_column:range[3]});
  const cells=()=>Math.max(0,range[1]-range[0]+1)*Math.max(0,range[3]-range[2]+1);
  async function act(fn:()=>Promise<void>){setBusy(true);setError("");try{await fn()}catch(e){setError(e instanceof Error?e.message:"Request failed")}finally{setBusy(false)}}
  async function run(tool:Tool,requiresApproval:boolean){
-  if(!requiresApproval)return (await req("/agent/execute",{route:"tool",tool})).result;
+  const report=tool.name==="financial_analysis"&&saveReport;
+  const suffix=report?"?save_report=true":"";
+  if(!requiresApproval){const r=await req("/agent/execute"+suffix,{route:"tool",tool});if(report){setReportId(r.report_id??"");setReportError(r.report_error??"")}return r.result}
   const job=await req("/agent/executions",{tool,require_approval:true});
   if(!window.confirm("Approve this read-only action?\n"+JSON.stringify(tool,null,2))){
    await req("/agent/executions/"+job.id+"/reject",tool);throw new Error("Action rejected.");
   }
   await req("/agent/executions/"+job.id+"/approve",tool);
-  const response=await req("/agent/executions/"+job.id+"/resume",tool);
+  const response=await req("/agent/executions/"+job.id+"/resume"+suffix,tool);
+  if(report){setReportId(response.result.report_id??"");setReportError(response.result.report_error??"")}
   return response.result.result;
  }
  function clearTable(){setColumns([]);setDuplicates([]);setResult(null);setValue("");setComparison("");setGroup("");setPeriod("");setCurrencyColumn("");setFilterColumn("")}
@@ -43,8 +48,8 @@ export function BusinessStudio({docs}:{docs:Doc[]}){
  }
  function doInspect(){clearTable();void act(async()=>{const data=await run({name:"table_inspect",arguments:rangeArgs()},cells()>100);setColumns(data.columns);setDuplicates(data.duplicate_rows);setValue(data.columns[0]?.name??"")})}
  function calculate(){
-  setResult(null);void act(async()=>{
-   const arguments_={...rangeArgs(),operation,unit,value_column:value,comparison_column:pair.includes(operation)?comparison||null:null,group_by:growth.includes(operation)?null:group||null,period_column:period||null,current_period:growth.includes(operation)?current:null,previous_period:growth.includes(operation)?previous:null,currency_column:unit==="money"?currencyColumn||null:null,currency:unit==="money"?currency||null:null,filters:filterColumn?[{column:filterColumn,operator:"eq",values:[filterValue]}]:[]};
+  setReportId("");setReportError("");setResult(null);void act(async()=>{
+   const arguments_={...rangeArgs(),operation,unit,value_column:value,comparison_column:pair.includes(operation)?comparison||null:null,group_by:growth.includes(operation)?null:group||null,period_column:period||null,current_period:growth.includes(operation)?current.trim():null,previous_period:growth.includes(operation)?previous.trim():null,currency_column:unit==="money"?currencyColumn||null:null,currency:unit==="money"?currency||null:null,filters:filterColumn?[{column:filterColumn,operator:"eq",values:[filterValue]}]:[]};
    setResult(await run({name:"financial_analysis",arguments:arguments_},cells()>100));
   })
  }
@@ -67,8 +72,8 @@ export function BusinessStudio({docs}:{docs:Doc[]}){
  {growth.includes(operation)&&<><label>Previous period<input disabled={busy} value={previous} onChange={e=>{setPrevious(e.target.value);setResult(null)}} placeholder="2026-Q2"/></label><label>Current period<input disabled={busy} value={current} onChange={e=>{setCurrent(e.target.value);setResult(null)}} placeholder="2026-Q3"/></label></>}
  {unit==="money"&&<>{choose("Currency column",currencyColumn,setCurrencyColumn)}<label>Declared ISO currency (if not in table)<input disabled={busy} maxLength={3} value={currency} onChange={e=>{setCurrency(e.target.value.toUpperCase());setResult(null)}} placeholder="INR"/></label></>}
  {choose("Optional exact filter column",filterColumn,setFilterColumn)}{filterColumn&&<label>Filter value<input disabled={busy} value={filterValue} onChange={e=>{setFilterValue(e.target.value);setResult(null)}}/></label>}
- </div><button disabled={busy||!value||duplicates.length>0} onClick={calculate}>Calculate</button></>}
- {result&&selected&&<section><h2>Calculated result</h2><p>{result.formula}</p><p className="muted">{result.source.workbook} · v{result.source.version} · {result.source.locator} · {result.selected_rows} selected rows</p>
+ </div><label><input type="checkbox" disabled={busy} checked={saveReport} onChange={e=>setSaveReport(e.target.checked)}/> Save a private business report (30 days)</label>{growth.includes(operation)&&(!period||!previous.trim()||!current.trim()||previous.trim()===current.trim())&&<p className="muted">Enter two different reporting periods and select the reporting period column.</p>}<button disabled={busy||!value||duplicates.length>0||(growth.includes(operation)&&(!period||!previous.trim()||!current.trim()||previous.trim()===current.trim()))} onClick={calculate}>Calculate</button></>}
+ {result&&selected&&<section><h2>Calculated result</h2>{reportId&&<ReportExports id={reportId} numeric/>}{reportError&&<p role="alert">Calculation completed; report not saved: {reportError}</p>}<p>{result.formula}</p><p className="muted">{result.source.workbook} · v{result.source.version} · {result.source.locator} · {result.selected_rows} selected rows</p>
  <h3>{result.chart.title} ({result.chart.y_label})</h3><div aria-label={result.chart.title} className="business-chart">{points.map((p,i)=><div className="business-bar-row" key={p.label}><span>{p.label}</span><div className="business-bar-axis"><div className="business-bar" style={{left:plot&&magnitudes[i]<0?50-50*Math.abs(magnitudes[i])/maximum+"%":"50%",width:plot?50*Math.abs(magnitudes[i])/maximum+"%":"0%"}}/></div><strong>{p.value} {result.unit}</strong></div>)}</div><small className="muted">Bars share a zero baseline; labels retain exact decimal results.</small>
  {result.results.map(p=><details key={p.label}><summary>{p.label}: {p.value} {result.unit} · inspect inputs</summary><div className="business-table"><table><thead><tr><th>Field</th><th>Cell</th><th>Raw</th><th>Numeric</th><th>Period</th></tr></thead><tbody>{[...p.inputs,...p.denominator_inputs].map((x,i)=><tr key={i}><td>{x.column}</td><td>{x.cell}</td><td>{x.raw}</td><td>{x.value}</td><td>{x.period??"—"}</td></tr>)}</tbody></table></div></details>)}
  {result.shared_denominator_inputs.length>0&&<details><summary>Shared denominator cells</summary>{result.shared_denominator_inputs.map((x,i)=><p key={i}>{x.cell} · {x.value}</p>)}</details>}

@@ -1,7 +1,9 @@
 # Group 3D1 — original-cell business and financial intelligence
 
-Status: implementation prepared; local deterministic tests passed, live API,
-Docker build and browser acceptance required.
+Status: live API, Docker/TypeScript and browser numerical acceptance passed.
+Browser screenshots confirmed 20% growth and HR 72 / IT 168; source reference
+controls were displayed. Exact source cells were verified by live API acceptance.
+Manual expanded cell-table inspection was not independently observed.
 
 ## Source of truth
 

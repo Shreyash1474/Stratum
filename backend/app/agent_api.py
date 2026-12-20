@@ -34,9 +34,17 @@ def router(principal):
     @api.get("/tools")
     def tools(user=Depends(principal)):
         return [spec.public() for spec in REGISTRY.values()]
+    def attach_report(user,call,result,save_report):
+        if save_report and call and call.name=="financial_analysis":
+            from app.business_reports import from_finance
+            try:result["report_id"]=from_finance(user,call.arguments,result)
+            except ToolError as exc:result["report_error"]=exc.reason or exc.category
+            except Exception:result["report_error"]="report_unavailable"
+        return result
     @api.post("/execute")
-    def execute(body:AgentRequest,user=Depends(principal)):
-        return guarded(run,user,body)
+    def execute(body:AgentRequest,save_report:bool=False,user=Depends(principal)):
+        result=guarded(run,user,body)
+        return attach_report(user,body.tool,result,save_report)
     @api.post("/executions",status_code=201)
     def create(body:CreateExecution,user=Depends(principal)):
         return guarded(jobs.create,user,body.tool,body.request_key,body.require_approval)
@@ -53,8 +61,11 @@ def router(principal):
     def cancel(eid:UUID,user=Depends(principal)):
         return guarded(jobs.cancel,user,eid)
     @api.post("/executions/{eid}/resume")
-    def resume(eid:UUID,body:ToolCall,user=Depends(principal)):
-        return guarded(jobs.resume,user,eid,body)
+    def resume(eid:UUID,body:ToolCall,save_report:bool=False,user=Depends(principal)):
+        result=guarded(jobs.resume,user,eid,body)
+        if not result["replayed"] and result["result"]:
+            attach_report(user,body,result["result"],save_report)
+        return result
     @api.post("/plan")
     def select(body:PlanRequest,user=Depends(principal)):
         return guarded(plan,user,body)
