@@ -11,3 +11,5 @@ node_modules/
 *.log
 data/
 datasets/generated/
+
+backend/ml_artifacts/

@@ -10,6 +10,7 @@ from app.audit import event
 from app.chunk_store import generate_chunks
 from app.index_store import index_document,cleanup_deleted
 import hashlib
+from app.classification_store import queue_record, classify_pending, fail as classification_failed
 
 celery = Celery("stratum", broker=os.environ["REDIS_URL"])
 celery.conf.update(task_ignore_result=True, task_acks_late=True, task_reject_on_worker_lost=True,
@@ -52,6 +53,18 @@ def enqueue_chunks(document_id,generation):
               {"id":document_id,"generation":generation})
         return False
 
+@celery.task(name="stratum.classify_document",autoretry_for=(Exception,),retry_backoff=True,max_retries=3)
+def classify_document(document_id:str,generation:int):
+    classify_pending(str(UUID(document_id)),generation)
+
+def enqueue_classification(document_id,generation):
+    try:
+        classify_document.delay(str(document_id),generation)
+        return True
+    except Exception:
+        classification_failed(document_id,generation)
+        return False
+
 @celery.task(name="stratum.parse_document")
 def parse_document(document_id: str):
     doc_id = str(UUID(document_id))
@@ -79,6 +92,7 @@ def parse_document(document_id: str):
                chunk_status='pending',chunk_generation=chunk_generation+1,chunk_count=0,chunk_error=NULL,chunk_updated_at=now(),
                index_status='pending',index_generation=index_generation+1,index_count=0,index_error=NULL,index_updated_at=now()
                WHERE id=:id RETURNING chunk_generation"""),{"id":doc_id}).scalar_one()
+            class_generation=queue_record(db,doc_id)
             event(db,row["organization_id"],None,"document.ready",doc_id)
     except Exception:
         with Session.begin() as db:
@@ -87,4 +101,5 @@ def parse_document(document_id: str):
             if changed:
                 event(db,row["organization_id"],None,"document.failed",doc_id)
     else:
+        enqueue_classification(doc_id,class_generation)
         enqueue_chunks(doc_id,generation)

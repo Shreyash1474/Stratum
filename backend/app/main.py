@@ -731,3 +731,6 @@ def business_clauses(body: AnalysisRequest, save_report:bool=False, user=Depends
 
 from app.report_api import router as report_router
 app.include_router(report_router(principal))
+
+from app.classification_api import router as classification_router
+app.include_router(classification_router(principal,owned))
