@@ -57,6 +57,11 @@ async def local_safety(request: Request, call_next):
             length = 0
         if not 0 < length <= MAX_BYTES + 65536:
             return JSONResponse({"detail":"Upload requires Content-Length and must be at most 10 MiB"},413)
+    if request.method == "POST" and (request.url.path in ("/api/v1/agent/execute","/api/v1/agent/executions","/api/v1/agent/plan") or
+            (request.url.path.startswith("/api/v1/agent/executions/") and request.url.path.endswith(("/approve","/reject","/resume")))):
+        try:length=int(request.headers.get("content-length","0"))
+        except ValueError:length=0
+        if not 0<length<=8192:return JSONResponse({"detail":"Bounded JSON body required"},413)
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Cache-Control"] = "no-store"
@@ -705,3 +710,7 @@ async def chat_stream(body:ChatQuery,request:Request,user=Depends(principal)):
             # Blocking HTTP/ORT may finish after disconnect; cancellation checks prevent
             # subsequent provider calls and unvalidated persistence.
     return StreamingResponse(events(),media_type="text/event-stream",headers={"X-Accel-Buffering":"no","Cache-Control":"no-store"})
+
+# Opt-in supervisor endpoint; the proven Batch 2/3B chat endpoints are unchanged.
+from app.agent_api import router as agent_router
+app.include_router(agent_router(principal))

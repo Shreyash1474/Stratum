@@ -2,8 +2,7 @@
 
 ## Current milestone
 
-Batch 3 — Groups 3A and 3B verified; Group 3C next. Verified continuation checkpoint:
-`21d0b2afe160da9325408826ae0369f1f159782b` on main.
+Batch 3 — Groups 3A, 3B and 3C orchestration checkpoints verified. Group 3D next.
 
 ## Verified through Batch 2
 
@@ -34,7 +33,7 @@ Do not stop other projects or adjust global WSL configuration.
 
 Group 3A: deterministic and structured LLM planning, intent/metadata,
 bounded history resolution, decomposition validation and advanced chat opt-in.
-Groups 3A and 3B verified. Groups 3C–3F remain pending.
+Groups 3A, 3B and 3C orchestration verified. Groups 3D–3F remain pending.
 Live verification: 17 intent routes, consent, cross-user/tenant rejection,
 Gemini rewrite (1802.5 ms), Q3 operating profit INR 400000 with citation,
 bounded decomposition (1187.7 ms), deletion invalidation.

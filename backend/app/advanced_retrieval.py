@@ -1,4 +1,5 @@
 """Bounded orchestration of the existing authorized retrieval and context pipeline."""
+from concurrent.futures import ThreadPoolExecutor,wait
 import json,os,time
 from app.retrieval import retrieve,current_rows
 from app.context import build_context,FILTERS
@@ -7,6 +8,8 @@ from app.advanced_ranking import variants,coverage,lexical_signal,mmr_order,link
 from app.query_intelligence import normalize,detect,Intent,ID
 from app.llm import Config,Gateway,ProviderError,check_cancel
 from app import chat_store
+
+VARIANT_POOL=ThreadPoolExecutor(max_workers=2,thread_name_prefix="stratum-variant")
 
 WORKFLOWS={"baseline","adaptive","multi_query","decomposition","multi_hop","corrective","hyde"}
 MODEL_ASSESS_SCHEMA={"type":"object","properties":{"status":{"type":"string","enum":["sufficient","partial","irrelevant","contradictory","missing"]},
@@ -115,7 +118,26 @@ def advanced_context(user,query,workflow="adaptive",subquestions=(),allow_extern
     initial_mode="hybrid" if mode=="hybrid_rerank" else mode
     initial=branch(query,"initial",initial_mode)
     if workflow=="multi_query":
-        for v in variants(query,max_variants):branch(v,"variant")
+        independent=variants(query,max_variants)
+        if len(branches)+len(independent)>7:raise ValueError("Retrieval branch budget exhausted")
+        def independent_search(q):
+            check_cancel(cancel)
+            result=retrieve(user,q,mode="hybrid",top_k=candidate_k,candidate_k=candidate_k,**retrieval_options)
+            check_cancel(cancel)
+            return result
+        # Only independent variants fan out; ordered publication preserves stable fusion.
+        # The executor joins in-flight read-only tasks before returning on error.
+        if independent:
+            futures=[VARIANT_POOL.submit(independent_search,v) for v in independent]
+            try:
+                for v,future in zip(independent,futures):
+                    result=future.result()
+                    check_cancel(cancel)
+                    branches.append({"kind":"variant","query":v,"mode":"hybrid","group":None,"result":result})
+                    on_stage("advanced_retrieval_branch",{"kind":"variant","mode":"hybrid","candidate_count":len(result["results"])})
+            finally:
+                for future in futures:future.cancel()
+                wait(futures)
     elif workflow=="decomposition":
         questions=checked_questions(subquestions,max_sub)
         # Ordered execution respects validated backward-only dependencies.
