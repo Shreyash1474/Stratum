@@ -8,9 +8,12 @@ from pydantic import BaseModel,ValidationError
 from app.tool_schemas import (DocumentArgs,SectionArgs,SearchArgs,RangeArgs,AggregateArgs,
     DocumentResult,SectionsResult,Section,SearchResult,SearchHit,RangeResult,AggregateResult,Source,ToolCall)
 
+from app.analytics_schemas import AnalyticsSource,FinanceArgs,FinanceResult,TableResult,WorkbookResult
+
 class ToolError(ValueError):
-    def __init__(self,category):
+    def __init__(self,category,reason=None):
         self.category=category
+        self.reason=reason
         super().__init__(category)
 
 @dataclass(frozen=True)
@@ -112,7 +115,33 @@ def spreadsheet(user,args):
         return RangeResult(source=src,cells=cells,cell_count=len(cells))
     except InvalidCells as exc:raise ToolError("invalid_data") from exc
 
+def analytics(user,args):
+    from app.storage import read
+    from app.parsing import validate
+    from app.spreadsheet_tools import InvalidCells
+    from app.business_analytics import sheets,read_table,inspect,compute
+    from openpyxl.utils import get_column_letter
+    row=authorized_document(user,args.document_id)
+    if row["status"]!="ready" or row["format"] not in {"csv","xlsx"}:raise ToolError("invalid_data")
+    data=read(row["storage_driver"],row["organization_id"],row["id"])
+    if hashlib.sha256(data).hexdigest()!=row["sha256"]:raise ToolError("scope_changed")
+    validate(row["filename"],data)
+    try:
+        sheet=getattr(args,"sheet",None) if row["format"]=="xlsx" else "CSV"
+        locator="Workbook inventory"
+        if isinstance(args,RangeArgs):
+            locator=f"{sheet}!{get_column_letter(args.start_column)}{args.start_row}:{get_column_letter(args.end_column)}{args.end_row}"
+        src=AnalyticsSource(**source(row,locator).model_dump(),organization_id=row["organization_id"],workbook=row["filename"],sheet=sheet)
+        if not isinstance(args,RangeArgs):return WorkbookResult(source=src,sheets=sheets(data,row["format"]))
+        matrix=read_table(data,row["format"],args)
+        if isinstance(args,FinanceArgs):return compute(args,matrix,src)
+        return inspect(matrix,args,src)
+    except InvalidCells as exc:raise ToolError("invalid_data",str(exc)) from exc
+
 REGISTRY={s.name:s for s in [
+    ToolSpec("workbook_inventory","Discover authorized workbook sheets and dimensions, without cell contents.",DocumentArgs,WorkbookResult,analytics,"financial"),
+    ToolSpec("table_inspect","Inspect explicit table header, cell types, duplicate and missing rows.",RangeArgs,TableResult,analytics,"financial",approval="required_if_range_above_100_cells"),
+    ToolSpec("financial_analysis","Compute source-backed financial formulas, grouped aggregation and period comparisons.",FinanceArgs,FinanceResult,analytics,"financial",approval="required_if_range_above_100_cells"),
     ToolSpec("document_search","Hybrid search over authorized current indexed documents.",SearchArgs,SearchResult,search,"knowledge",approval="required_if_top_k_above_5"),
     ToolSpec("document_metadata","Read metadata of an explicitly identified authorized version.",DocumentArgs,DocumentResult,metadata,"document"),
     ToolSpec("document_sections","Retrieve original parsed sections of an authorized version.",SectionArgs,SectionsResult,sections,"document",approval="required_if_limit_above_5"),
@@ -147,6 +176,7 @@ def validate_result(user,spec,result):
     else:refs=[out.source]
     for ref in {r.document_id:r for r in refs}.values():
         row=authorized_document(user,ref.document_id)
+        if isinstance(ref,AnalyticsSource) and str(ref.organization_id)!=str(row["organization_id"]):raise ToolError("scope_changed")
         if row["version"]!=ref.version or (ref.sha256 and row["sha256"]!=ref.sha256):raise ToolError("scope_changed")
     require_membership(user)
     return out

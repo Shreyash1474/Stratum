@@ -22,7 +22,7 @@ def guarded(fn,*args,**kwargs):
               "scope_changed":409,"timeout":504,"budget_exhausted":504,"cancelled":409,"busy":429,
               "approval_required":409,"invalid_state":409,"action_mismatch":409,
               "consent_required":403,"invalid_model_selection":502}.get(exc.category,503)
-        raise HTTPException(code,exc.category) from None
+        raise HTTPException(code,exc.category+(": "+exc.reason if exc.reason else "")) from None
     except NotFound:raise HTTPException(404,"not_found") from None
     except ScopeChanged:raise HTTPException(409,"scope_changed") from None
     except Cancelled:raise HTTPException(504,"execution_cancelled_or_deadline") from None

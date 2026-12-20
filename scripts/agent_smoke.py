@@ -41,7 +41,7 @@ def main():
         private=add(a,"private-costs.csv","Item,Cost\nHidden,987654\n","private")
         foreign=add(b,"other-costs.csv","Item,Cost\nHidden,123456\n")
         catalog=member.request("/agent/tools")
-        assert len(catalog)==5 and all(t["side_effect"]=="none" and t["input_schema"] and t["output_schema"] for t in catalog)
+        assert {"document_search","document_metadata","document_sections","spreadsheet_range","spreadsheet_aggregate"}<={t["name"] for t in catalog} and all(t["side_effect"]=="none" and t["input_schema"] and t["output_schema"] for t in catalog)
         rg={"document_id":doc,"start_row":2,"end_row":4,"start_column":2,"end_column":2}
         agg={**rg,"operation":"sum"}
         answer=tool(member,"spreadsheet_aggregate",agg)
