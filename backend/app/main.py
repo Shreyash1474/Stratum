@@ -734,3 +734,6 @@ app.include_router(report_router(principal))
 
 from app.classification_api import router as classification_router
 app.include_router(classification_router(principal,owned))
+
+from app.entity_api import router as entity_router
+app.include_router(entity_router(principal,owned,owns_or_granted))

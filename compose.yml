@@ -95,7 +95,7 @@ services:
       - documents:/data/documents
     depends_on:
       backend: {condition: service_healthy}
-    mem_limit: 450m
+    mem_limit: 600m
     networks: [private]
   frontend:
     build: ./frontend

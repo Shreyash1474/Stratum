@@ -10,6 +10,7 @@ from app.audit import event
 from app.chunk_store import generate_chunks
 from app.index_store import index_document,cleanup_deleted
 import hashlib
+from app.entity_store import queue_record as queue_entity_record, extract_pending, fail as entity_failed
 from app.classification_store import queue_record, classify_pending, fail as classification_failed
 
 celery = Celery("stratum", broker=os.environ["REDIS_URL"])
@@ -65,6 +66,18 @@ def enqueue_classification(document_id,generation):
         classification_failed(document_id,generation)
         return False
 
+@celery.task(name="stratum.extract_entities",autoretry_for=(Exception,),retry_backoff=True,max_retries=3)
+def extract_entities(document_id:str,generation:int):
+    extract_pending(str(UUID(document_id)),generation)
+
+def enqueue_entities(document_id,generation):
+    try:
+        extract_entities.delay(str(document_id),generation)
+        return True
+    except Exception:
+        entity_failed(document_id,generation)
+        return False
+
 @celery.task(name="stratum.parse_document")
 def parse_document(document_id: str):
     doc_id = str(UUID(document_id))
@@ -93,6 +106,7 @@ def parse_document(document_id: str):
                index_status='pending',index_generation=index_generation+1,index_count=0,index_error=NULL,index_updated_at=now()
                WHERE id=:id RETURNING chunk_generation"""),{"id":doc_id}).scalar_one()
             class_generation=queue_record(db,doc_id)
+            entity_generation=queue_entity_record(db,doc_id)
             event(db,row["organization_id"],None,"document.ready",doc_id)
     except Exception:
         with Session.begin() as db:
@@ -103,3 +117,4 @@ def parse_document(document_id: str):
     else:
         enqueue_classification(doc_id,class_generation)
         enqueue_chunks(doc_id,generation)
+        enqueue_entities(doc_id,entity_generation)
