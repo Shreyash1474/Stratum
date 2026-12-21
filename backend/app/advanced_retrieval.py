@@ -4,8 +4,8 @@ import json,os,time
 from app.retrieval import retrieve,current_rows
 from app.context import build_context,FILTERS
 from app.ranking import rrf
-from app.advanced_ranking import variants,coverage,lexical_signal,mmr_order,linked_policy_ids,conflicts
-from app.query_intelligence import normalize,detect,Intent,ID
+from app.advanced_ranking import variants,coverage,lexical_signal,mmr_order,linked_policy_ids,conflicts,role_matches,relevant_compound_rows
+from app.query_intelligence import normalize,detect,Intent,ID,contract_policy_parts
 from app.llm import Config,Gateway,ProviderError,check_cancel
 from app import chat_store
 
@@ -27,7 +27,7 @@ def checked_questions(subquestions,max_sub=4):
         seen.add(q.casefold());result.append(q)
     return result
 
-def fuse(branches,limit,questions,rrf_k=60):
+def fuse(branches,limit,questions,rrf_k=60,roles=None):
     by_id={};rankings=[];lex=[];dense=[];timings={}
     for branch in branches:
         result=branch["result"]
@@ -41,10 +41,10 @@ def fuse(branches,limit,questions,rrf_k=60):
     ranked=[]
     for rank,(key,score) in enumerate(rrf(rankings,rrf_k),1):
         row=by_id[key]
-        ranked.append({**row,"rank":rank,"score":score,"rrf_score":score,"query_groups":[i for i,q in enumerate(questions) if lexical_signal(q,row["content"],row.get("title",""))>=.45]})
+        ranked.append({**row,"rank":rank,"score":score,"rrf_score":score,"query_groups":[i for i,q in enumerate(questions) if (not roles or role_matches(row,roles[i])) and lexical_signal(q,row["content"],row.get("title",""))>=.45]})
     # Ensure a strong candidate from each group can reach reranking; then fill
     # remaining slots by global RRF. Keep global RRF ranks for inspection.
-    head=mmr_order(ranked,questions)[:limit]
+    head=mmr_order(ranked,questions,roles=roles)[:limit]
     keep={str(r["vector_id"]) for r in head}
     selected=[r for r in ranked if str(r["vector_id"]) in keep]
     timings["multi_query_fusion"]=(time.perf_counter()-t)*1000
@@ -105,7 +105,7 @@ def advanced_context(user,query,workflow="adaptive",subquestions=(),allow_extern
     max_corrections=max(0,min(2,int(os.getenv("ADVANCED_MAX_CORRECTIONS","2"))))
     max_sub=max(2,min(4,int(os.getenv("QUERY_MAX_SUBQUESTIONS","4"))))
     branches=[];links=[];corrections=[];hyde_meta=None
-    questions=[query]
+    questions=[query];roles=None
     def branch(q,kind,rmode="hybrid",count=candidate_k,group=None,private_query=False,as_document=False):
         check_cancel(cancel)
         if len(branches)>=7:raise ValueError("Retrieval branch budget exhausted")
@@ -145,20 +145,31 @@ def advanced_context(user,query,workflow="adaptive",subquestions=(),allow_extern
         # aggregate evidence, never let an LLM create dependent filter/tool args.
         for i,q in enumerate(questions):branch(q,"subquestion",group=i)
     elif workflow=="multi_hop":
+        parts=contract_policy_parts(query)
+        if parts:
+            questions=list(parts);roles=["contract","policy"]
+            for i,q in enumerate(questions):branch(q,"independent_question",group=i)
         seen=set()
         # At most two linked hops beyond the initial retrieval (depth three).
         frontier=initial["results"][:min(8,candidate_k)]
+        if parts:
+            # Search the contract clause explicitly; only its matching contract
+            # sources may establish the first relationship.
+            frontier=[r for r in branches[1]["result"]["results"][:min(8,candidate_k)]
+                      if role_matches(r,"contract") and lexical_signal(parts[0],r["content"],r.get("title",""))>=.45]
+        requested_policies={i.casefold() for i in ID.findall(parts[1])} if parts else set()
         for depth in (2,3):
             candidate=None
             for row in frontier:
                 for key in linked_policy_ids(row):
-                    if key not in seen:candidate=(row,key);break
+                    if key not in seen and (depth!=2 or not requested_policies or key.casefold() in requested_policies):candidate=(row,key);break
                 if candidate:break
             if not candidate:break
             source,key=candidate;seen.add(key)
             q="Policy ID "+key
             target=branch(q,"linked_hop","lexical",group=len(questions))
             questions.append(q)
+            if roles is not None:roles.append("policy")
             # Verify the target defines the referenced ID, not just mentions it.
             matches=[r for r in target["results"] if str(r["document_id"])!=str(source["document_id"]) and
                 any(line.strip().casefold().startswith(("policy id:","policy identifier:","policy code:")) and key.casefold() in {i.casefold() for i in ID.findall(line)}
@@ -176,25 +187,30 @@ def advanced_context(user,query,workflow="adaptive",subquestions=(),allow_extern
     # removing any user filters, tenant predicates or ACL constraints.
     def candidates():
         return [r for b in branches for r in b["result"]["results"][:max(top_k,5)]]
-    before=coverage(questions,candidates())
+    before=coverage(questions,candidates(),roles)
     if workflow in {"adaptive","corrective","multi_query","decomposition","multi_hop"} and before["status"]!="sufficient":
         for i,rmode in enumerate(("lexical","dense")[:max_corrections]):
             if len(branches)>=7:break
-            missing=next((g["query"] for g in coverage(questions,candidates())["groups"] if not g["covered"]),query)
+            missing=next((g["query"] for g in coverage(questions,candidates(),roles)["groups"] if not g["covered"]),query)
             v=variants(missing,1);q=v[0] if i==0 and v else missing
             branch(q,"correction",rmode,min(30,max(candidate_k,top_k+5)))
-            measured=coverage(questions,candidates())
+            measured=coverage(questions,candidates(),roles)
             corrections.append({"attempt":i+1,"mode":rmode,"query":q,"status":measured["status"],"candidate_k":min(30,max(candidate_k,top_k+5))})
             if measured["status"]=="sufficient":break
     # RRF aggregate all genuine authorized retrieval branches. Reranking and
     # token-budget/parent selection still use Batch 2 code.
     plain=len(branches)==1 and workflow in {"baseline","adaptive","corrective"}
-    merged=initial if plain else fuse(branches,min(candidate_k,rerank_k),questions,options.get("rrf_k",60))
+    merged=initial if plain else fuse(branches,min(candidate_k,rerank_k),questions,options.get("rrf_k",60),roles)
     if plain:
         merged={**merged,"results":merged["results"][:min(candidate_k,rerank_k) if mode=="hybrid_rerank" else candidate_k]}
     context_options={**options,"mode":mode if plain else "hybrid_rerank"}
+    relevance_omissions=[]
     def prioritize(rows):
-        ordered=mmr_order(rows,questions)
+        relevant=relevant_compound_rows(rows,questions,roles)
+        retained={str(r["vector_id"]) for r in relevant}
+        relevance_omissions.extend({"chunk_id":r["chunk_id"],"reason":"compound_group_relevance"}
+            for r in rows if str(r["vector_id"]) not in retained)
+        ordered=mmr_order(relevant,questions,roles=roles)
         linked=set()
         for l in links:
             if l["verified"]:
@@ -204,11 +220,20 @@ def advanced_context(user,query,workflow="adaptive",subquestions=(),allow_extern
     context=build_context(user,query,initial_result=merged,order_candidates=None if plain else prioritize,
                           on_stage=on_stage,**context_options)
     check_cancel(cancel)
+    context["context_omissions"].extend(relevance_omissions)
+    if roles is not None:
+        # Recheck the final expanded text, not just child candidates.
+        kept=relevant_compound_rows(context["evidence"],questions,roles)
+        kept_ids={str(e["vector_id"]) for e in kept}
+        context["context_omissions"].extend({"chunk_id":e["chunk_id"],"reason":"compound_group_relevance"}
+            for e in context["evidence"] if str(e["vector_id"]) not in kept_ids)
+        context["evidence"]=[{**e,"evidence_order":i+1} for i,e in enumerate(kept)]
+        context["context_tokens"]=sum(e["context_tokens"] for e in kept)
     # Linked identifiers alone cannot establish a relationship: require the
     # selected source and verified target. Missing target is explicit.
     selected_ids={str(e["vector_id"]) for e in context["evidence"]}
     for link in links:link["selected"]=link["source_vector_id"] in selected_ids and bool(set(link["target_vector_ids"])&selected_ids)
-    final=coverage(questions,context["evidence"])
+    final=coverage(questions,context["evidence"],roles)
     if workflow=="multi_hop" and (not links or any(not l["selected"] for l in links)):
         final["status"]="partial" if final["covered_groups"] else "missing"
         final["relationship_incomplete"]=True
@@ -229,7 +254,7 @@ def advanced_context(user,query,workflow="adaptive",subquestions=(),allow_extern
         "branches":[{"kind":b["kind"],"query":b["query"],"mode":b["mode"],"group":b["group"],
             "count":len(b["result"]["results"]),"timings_ms":b["result"]["timings_ms"],
             "ranking":[{"vector_id":str(r["vector_id"]),"document_id":str(r["document_id"]),"rank":r["rank"]} for r in b["result"]["results"]]} for b in branches],
-        "initial_assessment":before,"coverage":final,"corrections":corrections,"links":links,
+        "initial_assessment":before,"coverage":final,"coverage_roles":roles,"corrections":corrections,"links":links,
         "model_assessment":assessment,"hyde":hyde_meta,
         "subquestions":[{"query":q,"depends_on":subquestions[i].get("depends_on",[])} for i,q in enumerate(questions)] if workflow=="decomposition" else [],
         "limits":{"retrieval_branches":7,"variants":max_variants,"corrections":max_corrections,"hops":3,"subquestions":max_sub},
@@ -238,14 +263,15 @@ def advanced_context(user,query,workflow="adaptive",subquestions=(),allow_extern
 
 def chat_trace(trace,sent):
     """Persist operational summary only, not unsupplied candidate IDs, text or derived links."""
-    actual=coverage([g["query"] for g in trace["coverage"]["groups"]],sent)
+    actual=coverage([g["query"] for g in trace["coverage"]["groups"]],sent,trace.get("coverage_roles"))
     ids={str(e["vector_id"]) for e in sent}
     links=trace["links"]
-    if trace["workflow"]=="multi_hop" and (not links or any(l["source_vector_id"] not in ids or not set(l["target_vector_ids"])&ids for l in links)):
+    relationship_incomplete=trace["workflow"]=="multi_hop" and (not links or any(not l["verified"] or l["source_vector_id"] not in ids or not set(l["target_vector_ids"])&ids for l in links))
+    if relationship_incomplete:
         actual["status"]="partial" if actual["covered_groups"] else "missing"
     if conflicts(sent):actual["status"]="contradictory"
     return {"workflow":trace["workflow"],"branch_count":trace["branch_count"],
         "correction_count":len(trace["corrections"]),"coverage_status":actual["status"],
         "covered_groups":actual["covered_groups"],"total_groups":actual["total_groups"],
-        "selected_passages":len(sent),"linked_hops":len(links),
+        "selected_passages":len(sent),"linked_hops":len(links),"relationship_incomplete":relationship_incomplete,
         "model_assessment":trace["model_assessment"]["status"],"limits":trace["limits"]}

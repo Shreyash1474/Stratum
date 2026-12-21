@@ -171,6 +171,18 @@ def metadata(q):
         currencies=unique(x.upper() for x in CURRENCY.findall(q)),identifiers=unique(ID.findall(q)),
         monetary_values=unique(MONEY.findall(q)),entities=entities,roles=roles,locations=locs)
 
+def contract_policy_parts(query):
+    """Two explicit interrogatives, preserving each clause and its identifiers."""
+    q=normalize(query)
+    parts=re.split(r"[,;]?\s+and\s+(?=(?:what|which|how)\b)",q,maxsplit=1,flags=re.I)
+    if len(parts)!=2 or any(not 3<=len(p)<=500 for p in parts):return []
+    left,right=parts
+    if not re.match(r"^(?:what|which|identify|find)\b",left,re.I):return []
+    if not re.search(r"\b(?:contracts?|agreements?)\b",left,re.I):return []
+    if not re.search(r"\b(?:policy|policies)\b",right,re.I):return []
+    if not re.search(r"\b(?:require[sd]?|requiring|requirements?|specif(?:y|ied|ies)|say[sd]?|state[sd]?|mandate[sd]?|stipulate[sd]?)\b",right,re.I):return []
+    return parts
+
 def detect(q):
     s=q.casefold()
     hit=lambda p:bool(re.search(p,s))
@@ -184,6 +196,7 @@ def detect(q):
     if hit(r"\b(?:compliance|comply|compliant|policy gap|policy comparison)\b"):return Intent.policy_compliance
     if hit(r"\b(?:compare|comparison|versus|vs\.?|differences?)\b") and hit(r"\b(?:contracts?|agreements?|clauses?)\b"):
         return Intent.comparison
+    if contract_policy_parts(q):return Intent.multi_hop
     if hit(r"\b(?:which|identify|find)\b.*\b(?:contracts?|suppliers?|vendors?)\b.*\b(?:policy|policies|requirements?)\b"):return Intent.multi_hop
     if hit(r"\b(?:trend|over time|quarter.on.quarter|year.on.year)\b") and metadata(q).domains:return Intent.financial_trend
     if hit(r"\b(?:spreadsheet|worksheet|xlsx|csv|rows?)\b") and hit(r"\b(?:sum|total|aggregate|group|average|count)\b"):return Intent.spreadsheet_aggregation
@@ -224,6 +237,7 @@ def explicit_linked_query(query):
     """
     q=normalize(query)
     if detect(q)!=Intent.multi_hop:return False
+    if contract_policy_parts(q):return True
     parts=re.split(r"[,;]?\s+and\s+(?=(?:what|which|how)\b)",q,maxsplit=1,flags=re.I)
     if len(parts)!=2:return False
     left,right=parts

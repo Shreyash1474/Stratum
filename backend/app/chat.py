@@ -28,7 +28,7 @@ def run_chat(user,question,conversation_id=None,allow_external=False,use_history
         if plan.clarification_required:block_reason=plan.clarification
         elif plan.resolved_intent==Intent.unsupported:block_reason="This request is outside supported read-only document intelligence."
         elif plan.tool!=Tool.none or plan.strategy==Strategy.none:
-            block_reason="Advanced workflow planned; execution is introduced in subsequent Batch 3 groups."
+            block_reason="This question requires a structured business operation. Use the financial or contract workspace with explicit source selection; no calculation or comparison was executed here."
         elif plan.strategy in {Strategy.multi_query,Strategy.decomposition,Strategy.multi_hop}:
             workflow=plan.strategy.value
         else:
@@ -71,6 +71,8 @@ def run_chat(user,question,conversation_id=None,allow_external=False,use_history
             indexed=cfg.provider=="groq"
             mapping=excerpt_grounding.excerpts(sent) if indexed else None
             if indexed:prompt_version=excerpt_grounding.PROMPT_VERSION
+            relationship_guard=" A policy is not automatically applicable to a contract. Never infer applicability from co-retrieval; require an explicit reference from the particular contract to the policy." if workflow=="multi_hop" else ""
+            relationship_note=" No explicit relationship between the contract and policy was verified. State their requirements separately, do not assert applicability, and disclose the missing link." if advanced_summary and advanced_summary.get("relationship_incomplete") else ""
             emit("generation_started",{"provider":cfg.provider,"model":cfg.model})
             t=time.perf_counter()
             def before(active):
@@ -84,20 +86,22 @@ def run_chat(user,question,conversation_id=None,allow_external=False,use_history
                 generation_attempts+=1
                 try:
                     if indexed:
-                        system=excerpt_grounding.SYSTEM
+                        system=excerpt_grounding.SYSTEM+relationship_guard+relationship_note
                         if attempt:system+="\nPrevious response rejected: "+validation_errors[-1]+". Select only the supplied source IDs. Omit unsupported claims, not citations."
                         raw,usage=provider.generate(system,excerpt_grounding.prompt_for(query if advanced_query else question,mapping),
                             excerpt_grounding.schema_for(mapping),cancel,before)
                         model_meta=provider.current.status()
                         result=excerpt_grounding.validate_source_output(raw,sent,mapping)
                     else:
-                        system=SYSTEM+("\nYour previous response failed validation. Every number and digit-containing identifier must appear in that claim's exact supporting quotations. Include the relevant identifier label or use separate verbatim references. Do not invent or modify quotations. Follow the required schema." if attempt else "")
+                        system=SYSTEM+relationship_guard+relationship_note+("\nYour previous response failed validation. Every number and digit-containing identifier must appear in that claim's exact supporting quotations. Include the relevant identifier label or use separate verbatim references. Do not invent or modify quotations. Follow the required schema." if attempt else "")
                         raw,usage=provider.generate(system,prompt_for(query if advanced_query else question,sent),SCHEMA,cancel,before)
                         model_meta=provider.current.status()
                         result=validate_output(raw,sent)
                     if advanced_summary and advanced_summary["coverage_status"] in {"partial","contradictory"}:
                         if result["status"]=="answered":result["status"]="partially_answered"
                         result["limitations"].append("The retrieval coverage heuristic flagged unresolved evidence or a potential disagreement.")
+                    if relationship_note:
+                        result["limitations"].append("No explicit contract-to-policy relationship was verified in the supplied excerpts.")
                     break
                 except (ValidationError,GroundingError) as exc:
                     category=str(exc) if isinstance(exc,GroundingError) else "schema_validation"

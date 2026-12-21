@@ -1,6 +1,6 @@
 """Agent router; identity is injected by the existing authenticated cookie principal."""
 from uuid import UUID,uuid4
-from fastapi import APIRouter,Depends,HTTPException
+from fastapi import APIRouter,Depends,HTTPException,Query
 from pydantic import Field
 from app.agent_graph import AgentRequest,run
 from app.tool_registry import REGISTRY,ToolError
@@ -52,6 +52,12 @@ def router(principal):
     @api.post("/executions",status_code=201)
     def create(body:CreateExecution,user=Depends(principal)):
         return guarded(jobs.create,user,body.tool,body.request_key,body.require_approval)
+    @api.get("/executions")
+    def list_executions(limit:int=Query(25,ge=1,le=100),offset:int=Query(0,ge=0,le=10000),user=Depends(principal)):
+        return guarded(jobs.listing,user,limit,offset)
+    @api.get("/executions/{eid}/inspect")
+    def inspect_execution(eid:UUID,user=Depends(principal)):
+        return guarded(jobs.inspect,user,eid)
     @api.get("/executions/{eid}")
     def status(eid:UUID,user=Depends(principal)):
         return guarded(jobs.status,user,eid)

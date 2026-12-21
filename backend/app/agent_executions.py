@@ -1,5 +1,6 @@
 """Durable action-bound checkpoints. Read-only replay is fenced; no result bodies stored."""
 import time
+import json
 import hmac
 from uuid import uuid4,UUID
 from sqlalchemy import text
@@ -9,6 +10,7 @@ from app.agent_policy import verify_action,requires_approval,action_digest
 from app.tool_registry import ToolError
 from app.agent_graph import AgentRequest,run
 from app.llm import Cancelled,ProviderError
+from app.workflow_trace import summary
 
 ACTIVE=("ready","awaiting_approval","running")
 OWNER="organization_id=:org AND user_id=:uid"
@@ -66,6 +68,20 @@ def status(user,eid):
     with Session.begin() as db:
         expire(db,user)
         return public(row_for(db,user,eid))
+
+def inspect(user,eid):
+    with Session.begin() as db:
+        expire(db,user)
+        row=row_for(db,user,eid)
+        return {**public(row),"trace":row["execution_trace"]}
+
+def listing(user,limit,offset):
+    with Session.begin() as db:
+        expire(db,user)
+        rows=db.execute(text("SELECT "+FIELDS+" FROM agent_executions WHERE "+OWNER+
+            " ORDER BY created_at DESC,id DESC LIMIT :limit OFFSET :offset"),
+            {**identity(user),"limit":limit+1,"offset":offset}).mappings().all()
+        return {"items":[public(r) for r in rows[:limit]],"has_more":len(rows)>limit}
 
 def decide(user,eid,call,decision):
     # Verify ownership before checking source IDs, to prevent cross-tenant probes.
@@ -130,12 +146,12 @@ class LeaseCancellation:
             time.sleep(min(.25,remaining))
         return True
 
-def finish(user,eid,lease,state,error=None):
+def finish(user,eid,lease,state,error=None,trace=None):
     with Session.begin() as db:
-        row=db.execute(text("""UPDATE agent_executions SET status=:status,error_code=:error,lease_token=NULL,
+        row=db.execute(text("""UPDATE agent_executions SET status=:status,error_code=:error,execution_trace=CAST(:trace AS jsonb),lease_token=NULL,
             lease_until=NULL,updated_at=now() WHERE """+OWNER+
             """ AND id=:id AND status='running' AND lease_token=:lease AND lease_until>now() AND expires_at>now()
-            RETURNING """+FIELDS),{**identity(user),"id":eid,"lease":lease,"status":state,"error":error}).mappings().first()
+            RETURNING """+FIELDS),{**identity(user),"id":eid,"lease":lease,"status":state,"error":error,"trace":json.dumps(trace) if trace is not None else None}).mappings().first()
         if not row:raise ToolError("cancelled")
         return public(row)
 
@@ -151,7 +167,7 @@ def resume(user,eid,call):
         from app.tool_registry import validate_result
         validate_result(user,spec,result["result"])
         if cancellation.is_set():raise ToolError("cancelled")
-        checkpoint=finish(user,eid,lease,"completed")
+        checkpoint=finish(user,eid,lease,"completed",trace=summary(result))
         return {"checkpoint":checkpoint,"replayed":False,"result":result}
     except Exception as exc:
         error=exc.category if isinstance(exc,ToolError) else "cancelled" if isinstance(exc,Cancelled) else "provider_unavailable" if isinstance(exc,ProviderError) else "unavailable"
