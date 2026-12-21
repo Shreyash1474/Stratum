@@ -740,3 +740,6 @@ app.include_router(entity_router(principal,owned,owns_or_granted))
 
 from app.privacy_api import router as privacy_router
 app.include_router(privacy_router(principal,owned))
+
+from app.anomaly_api import router as anomaly_router
+app.include_router(anomaly_router(principal,owned))

@@ -6,6 +6,6 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt && pip check
 RUN groupadd -g 10001 stratum && useradd -u 10001 -g stratum -m stratum && mkdir -p /data/documents && chown -R stratum:stratum /data
 COPY --chown=stratum:stratum . .
-RUN python -m app.classifier_train --output /app/ml_artifacts && chmod -R a-w /app/ml_artifacts
+RUN python -m app.classifier_train --output /app/ml_artifacts && python -m app.anomaly_train --output /app/ml_artifacts/anomaly && chmod -R a-w /app/ml_artifacts
 USER stratum
 EXPOSE 8000
