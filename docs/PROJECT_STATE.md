@@ -1,5 +1,35 @@
 # Stratum Project State
 
+
+## Batch 3 verified completion — 2026-12-21
+
+Batches 1, 2 and 3 are verified in the local development environment.
+
+Batch 3 consolidated acceptance:
+- 80 backend tests passed.
+- 3 evaluation framework tests passed.
+- Frontend TypeScript passed.
+- 6 integration suites passed across initial and targeted runs.
+- 9/9 financial evaluation cases passed.
+- 36-question advanced retrieval evaluation completed.
+- Final targeted hosted finance and abstention checks passed.
+
+See docs/BATCH3_COMPLETION.md for measured results, architecture,
+security evidence, limitations and deferred experiments.
+
+Next milestone: Batch 4 — comprehensive evaluation, observability,
+security hardening and performance optimization.
+
+Await the approved Batch 4 development prompt.
+Batch 5 is frontend polish. Batch 6 is deployment.
+No production readiness claim.
+
+## Historical checkpoint notes
+
+The following previous project-state notes are retained for context.
+The verified completion section above supersedes older pending statuses.
+
+
 ## Current milestone
 
 Batch 3 — Groups 3A, 3B and 3C orchestration checkpoints verified. Group 3D next.

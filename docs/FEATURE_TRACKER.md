@@ -70,3 +70,18 @@ Awaiting approved Batch 2 development prompt.
 | Separate MiniLM benchmark | Deferred |
 
 See BATCH2_COMPLETION.md for acceptance results.
+
+## Batch 3 — Advanced Enterprise Intelligence
+
+| Group | Status |
+|---|---|
+| 3A Advanced query intelligence | Verified |
+| 3B Advanced retrieval and grounding | Verified |
+| 3C LangGraph, durable approvals and MCP | Verified |
+| 3D Financial, contract, policy and reporting intelligence | Verified |
+| 3E Classification, NER, privacy and anomaly detection | Verified |
+| 3F.1 Integrated workspace and model registry | Verified |
+| 3F.2 Consolidated evaluation and acceptance | Verified |
+
+See BATCH3_COMPLETION.md for actual results and limitations.
+Batch 4 awaits approval.
