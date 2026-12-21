@@ -737,3 +737,6 @@ app.include_router(classification_router(principal,owned))
 
 from app.entity_api import router as entity_router
 app.include_router(entity_router(principal,owned,owns_or_granted))
+
+from app.privacy_api import router as privacy_router
+app.include_router(privacy_router(principal,owned))

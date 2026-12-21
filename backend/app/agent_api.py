@@ -26,7 +26,11 @@ def guarded(fn,*args,**kwargs):
     except NotFound:raise HTTPException(404,"not_found") from None
     except ScopeChanged:raise HTTPException(409,"scope_changed") from None
     except Cancelled:raise HTTPException(504,"execution_cancelled_or_deadline") from None
-    except ProviderError:raise HTTPException(503,"provider_unavailable") from None
+    except ProviderError as exc:
+        if str(exc)=="privacy_sensitive_data_detected":raise HTTPException(403,"privacy_sensitive_data_detected") from None
+        if str(exc) in {"privacy_scope_exceeds_limit","privacy_busy","privacy_detector_unavailable","privacy_configuration_invalid"}:
+            raise HTTPException(503,str(exc)) from None
+        raise HTTPException(503,"provider_unavailable") from None
     except Exception:raise HTTPException(503,"agent_unavailable") from None
 
 def router(principal):

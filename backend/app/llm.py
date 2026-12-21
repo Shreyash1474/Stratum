@@ -115,6 +115,10 @@ class Provider:
     def generate(self,system,prompt,schema,cancel,before):
         c=self.cfg;h=self.headers()
         if not c.status()["configured"]:raise ProviderError("not_configured")
+        if c.external:
+            from app.privacy import outbound_check, PrivacyError
+            try:outbound_check(system,prompt,schema)
+            except PrivacyError as exc:raise ProviderError(str(exc)) from None
         if c.provider=="gemini":
             path="/models/"+c.model
             body={"systemInstruction":{"parts":[{"text":system}]},"contents":[{"role":"user","parts":[{"text":prompt}]}],

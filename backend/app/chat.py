@@ -105,7 +105,10 @@ def run_chat(user,question,conversation_id=None,allow_external=False,use_history
                     if attempt==1:result=abstain("provider_unavailable","Model output failed citation or schema validation: "+category)
                 except ProviderError as e:
                     model_meta=provider.current.status();usage={"provider_attempts":list(provider.attempts)}
-                    result=abstain("provider_unavailable","Generation failed: "+str(e));break
+                    result=abstain("provider_unavailable","Generation failed: "+str(e))
+                    if str(e)=="privacy_sensitive_data_detected":
+                        result["limitations"].append("Hosted inference blocked by local sensitive-data detection. Use authorized original inspection or a reviewed masked copy; no external request was sent for the blocked payload.")
+                    break
                 except ScopeChanged:raise
                 except (KeyError,IndexError,TypeError,ValueError):
                     result=abstain("provider_unavailable","Invalid provider response.");break
