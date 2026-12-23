@@ -1,6 +1,7 @@
 """Frozen synthetic dataset catalog; historical source files remain unchanged."""
 import hashlib
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -23,7 +24,7 @@ def load_registry(root=DIR):
                 or dict(Counter(c["split"] for c in cases))!=meta["splits"]
                 or len({c["id"] for c in cases})!=len(cases)):
             raise ValueError("Dataset metadata mismatch")
-        if meta["adapter"]=="enterprise":
+        if meta["adapter"] in ("enterprise","chunking"):
             validate_enterprise(data)
         entries[meta["id"]]=(meta,data)
     return entries
@@ -40,7 +41,10 @@ def validate_enterprise(data):
         if c["dataset_version"]!=data["version"]: raise ValueError("Case version mismatch")
         for ref in c["relevant"]:
             doc=data["documents"][ref["document"]]
-            if ref.get("locator")!="Text block 1" or doc["split"]!=c["split"] or doc["version"]!=ref["version"] or ref["contains"] not in doc["text"] or doc["visibility"]!="organization":
+            locator=re.fullmatch(r"Text block ([1-9][0-9]*)",ref.get("locator",""))
+            blocks=doc["text"].split("\n\n")
+            n=int(locator[1]) if locator else 0
+            if not 1<=n<=len(blocks) or doc["split"]!=c["split"] or doc["version"]!=ref["version"] or ref["contains"] not in blocks[n-1] or doc["visibility"]!="organization":
                 raise ValueError("Invalid required evidence: "+c["id"])
         if c.get("scope"):
             doc=data["documents"][c["scope"]]

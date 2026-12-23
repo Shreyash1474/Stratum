@@ -92,7 +92,7 @@ Batch 4 awaits approval.
 |---|---|
 | 4A Evaluation registry and execution foundation | Live acceptance passed |
 | 4B.1 Retrieval metrics and paired experiments | Verified |
-| 4B.2 Chunking and embedding optimization | Pending |
+| 4B.2 Chunking and embedding optimization | Verified |
 | 4B.3 Faithfulness, hallucination and citations | Pending |
 | 4B.4 RAGAS, judge and prompt evaluation | Pending |
 | 4C Agent, business intelligence and ML evaluation | Pending |

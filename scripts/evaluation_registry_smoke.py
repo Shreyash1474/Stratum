@@ -15,8 +15,8 @@ def run(*args):
 
 def main():
     entries=load_registry()
-    assert store("register",datasets=[m for m,d in entries.values()])["registered"]==3
-    assert store("register",datasets=[m for m,d in entries.values()])["registered"]==3
+    assert store("register",datasets=[m for m,d in entries.values()])["registered"]==len(entries)
+    assert store("register",datasets=[m for m,d in entries.values()])["registered"]==len(entries)
     cohort=["run","--split","development","--case","E001","--case","E071","--case","E074"]
     baseline=run(*cohort,"--max-cases","1")
     first=store("read",id=baseline)

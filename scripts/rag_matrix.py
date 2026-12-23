@@ -47,7 +47,7 @@ def eligible(case,profile):
     return True
 
 @contextmanager
-def fixture(data,split):
+def fixture(data,split,chunk_config=None):
     from index_smoke import account,ready
     from batch1_finish_smoke import upload
     owner=foreign=member=None
@@ -71,14 +71,30 @@ def fixture(data,split):
                 did=upload(client,file,visibility=visibility)["id"]
                 created.append((client,did));docs[key]=did
                 info=ready(client,did)
+            initial_seconds=time.monotonic()-start
+            rebuild_seconds=None
+            if chunk_config is not None:
+                rebuild_start=time.monotonic()
+                client.request(f"/documents/{did}/chunks/rebuild","POST",chunk_config,expected=202)
+                info=ready(client,did)
+                if info["chunk_strategy"]!=chunk_config["strategy"]:
+                    raise ValueError("Chunk configuration not applied")
+                rebuild_seconds=time.monotonic()-rebuild_start
             inventory[key]={"version":info["version"],"chunk_count":info["chunk_count"],"strategy":info["chunk_strategy"],
-                            "upload_to_index_seconds":time.monotonic()-start}
+                            "upload_to_index_seconds":initial_seconds,"rebuild_to_index_seconds":rebuild_seconds,"index_model":info.get("index_model"),"index_revision":info.get("index_revision")}
             if visibility=="private" or key=="foreign":
                 denied.add(did)
                 continue
             rows=member.request(f"/documents/{did}/chunks?limit=100")
             if rows["count"]!=len(rows["items"]):raise ValueError("Fixture exceeds label pagination")
             chunks[key]=rows["items"]
+            if chunk_config is not None:
+                parents=member.request(f"/documents/{did}/chunks?kind=parent&limit=100")
+                if parents["count"]!=len(parents["items"]):raise ValueError("Parent pagination exceeded")
+                inventory[key].update(parent_count=parents["count"],child_utf8_bytes=sum(len(x["content"].encode("utf-8")) for x in chunks[key]),
+                    parent_utf8_bytes=sum(len(x["content"].encode("utf-8")) for x in parents["items"]),
+                    model_tokens=[x["model_token_count"] for x in chunks[key]],
+                    provenance_spans=sum(len(x["provenance"]["sources"]) for x in chunks[key]))
         yield member,docs,denied,inventory,chunks
     finally:
         for client,did in reversed(created):

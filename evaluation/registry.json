@@ -67,6 +67,29 @@
       "sha256": "8430d99dee307584b74224d18dea14cdca34d4ed310096582e18bb0f4b922ef6",
       "adapter": "enterprise",
       "limitations": "Synthetic only; historical labels retain their original schema and source versions; no real-world accuracy inference."
+    },
+    {
+      "id": "meridian-chunking-v1",
+      "name": "meridian-chunking-v1",
+      "version": 1,
+      "category": "chunking",
+      "description": "Longer sectioned fictional operational records and source-checked anchors",
+      "created_at": "2026-12-24",
+      "path": "chunking_v1.json",
+      "collection": "Meridian Dynamics Group fictional fixtures",
+      "source_versions": "Synthetic text v1, explicit Text block locators",
+      "schema_version": 1,
+      "designation": "synthetic",
+      "review_status": "source_checked_synthetic_not_independent_human_review",
+      "count": 12,
+      "splits": {
+        "development": 8,
+        "held_out": 2,
+        "validation": 2
+      },
+      "sha256": "06d0dc25d49d85ef268e7fb8f1733c169b2f007f63ac933c73728c8547c6f579",
+      "adapter": "chunking",
+      "limitations": "Small source-grouped synthetic corpus; source anchors are not exhaustive relevance judgments."
     }
   ]
 }

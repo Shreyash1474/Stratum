@@ -1,0 +1,456 @@
+{
+  "version": "meridian-chunking-v1",
+  "synthetic": true,
+  "documents": {
+    "finance-close-handbook": {
+      "split": "development",
+      "version": 1,
+      "visibility": "organization",
+      "text": "# Finance close procedure\nMeridian Dynamics Group uses a monthly close calendar to reconcile the general ledger with operational evidence. A ledger administrator publishes the calendar before the month begins and asks each department to name an accountable reviewer. Preliminary balances are collected after the last posting day. Reviewers reconcile opening balances, current additions, reversals and transfers against approved journal records. The reconciliation register preserves every discrepancy until there is a documented resolution or an approved carry forward. Departments should not resolve a discrepancy by modifying an unrelated journal. The close coordinator prepares a reconciliation dashboard and reports late submissions separately from accounting exceptions. A completed review includes a source reference, an explanation for each adjusting entry, and the reviewer name. Final ledger adjustment requests must arrive by 14:00 on business day 4. The coordinator records late requests in an exception queue and the controller determines whether the ledger must remain open. Supporting workpapers are retained with the original record rather than pasted into an email thread. The team archives the final closing checklist after review. The next period begins from the posted ending balances. Corrections to a prior closed period require a separately approved entry with a reason and a reference to the affected month. The reporting team obtains the approved trial balance only after the controller confirms that all required approvals are recorded. A draft dashboard is not evidence of an authorized journal. When the close review identifies a discrepancy in a subsidiary ledger, the owning team reconciles individual source records and returns a revised statement rather than changing the consolidated value without an explanation. The coordinator checks that every adjustment has both an owner and an authorization record before marking the activity finished.\n\n# Intercompany account reconciliation\nEach operating company sends its intercompany statement to the counterpart before the central consolidation process. The statement contains a transaction reference, the original posting currency, posting month and the local account code. Counterparties compare the statement to their own records and identify timing differences separately from incorrect amounts. An item that clears in the following month remains a timing difference until the clearing reference is available. The reconciliation owner creates a case for disputed amounts and provides the counterparty with the ledger extract and supporting commercial evidence. Where settlement involves several accounts, the owner prepares a relationship table rather than assuming that equal totals identify the same transaction. An unmatched balance is not automatically a loss. The Group Financial Controller approves intercompany balance writeoffs. The local finance manager may propose a writeoff but cannot authorize the consolidated adjustment. Evidence for the proposal includes the original transaction, notes on attempts to resolve the difference and the reason recovery is no longer expected. A rejected proposal returns to the owner with the reason for rejection. Consolidation records separate approved writeoffs from currency differences and ordinary settlement activity. The finance analyst verifies the consolidated accounts after eliminations and records discrepancies for the next review meeting. Transaction currency remains available alongside converted reporting values for reconciliation. The controller may ask for an independent review of a disputed balance if the evidence is incomplete. Every proposal has a unique reference and the decision record remains attached to the source case. The archive allows a future reviewer to reconstruct what was known at the time of approval without relying on an overwritten spreadsheet."
+    },
+    "warehouse-operations-manual": {
+      "split": "development",
+      "version": 1,
+      "visibility": "organization",
+      "text": "# Warehouse quality holds\nReceiving employees check seal condition, count and product identity when goods arrive at the distribution center. If the packaging indicates damage, the receiving employee takes photographs and records the delivery reference before opening the shipment. The inventory system keeps the received quantity separate from available stock until quality inspection is complete. A quality hold may apply to one lot or to an entire shipment depending on the inspection findings. The hold record states which items are affected and identifies the accountable reviewer. Employees must not substitute an available item from a held lot simply to complete an outbound order. Stock awaiting disposition is moved to quarantine aisle Q7. The inventory coordinator checks that the location code in the system matches the physical label. If the quarantine area is full, the coordinator requests a designated temporary holding location before moving stock. Quality reviewers determine whether stock can return to availability, requires rework or should be returned to the supplier. The reviewer records the disposition decision in the hold register and identifies the person who performed the inspection. If a supplier investigation is required, the goods remain under hold pending a documented outcome. The outbound planning team receives a list of unavailable lots before preparing the daily shipment schedule. No quantity removed from available inventory may be deleted from the stock ledger without a documented adjustment. Records from the inspection are linked to the receiving transaction so later claims can be assessed against the original shipment condition. The warehouse manager reviews held inventory aging and assigns a follow up for each unresolved lot.\n\n# Cycle counting and recounts\nThe distribution center performs cycle counting using a list prepared from item movement and the prior count history. The inventory coordinator publishes a list of locations without showing the expected quantities to the initial counter. The counter records each product identifier, lot and physical count using a handheld terminal. Continuous movement through a counting location is controlled by recording every transfer while the count is in progress. If an item is present in a location not shown on the list, the counter records the actual location rather than moving the item before the count has been finalized. Count discrepancies are reviewed against receiving, picking and transfer records. An inventory recount must be completed within two business days. A second counter who did not perform the original count conducts the recount and records the result independently. If both counts agree but conflict with the system balance, the coordinator requests approval for an adjustment. If the counts disagree, the warehouse manager assigns a further investigation and the affected stock remains unavailable for discretionary transfers. The adjustment request includes the count sheets, movement records and a short explanation of the discrepancy. Approval is recorded prior to posting the adjustment. Counts and adjustments are reviewed separately so that a successful adjustment does not imply that the original count was accurate. The operations analyst reviews recurring discrepancies by location and product group, then proposes training or layout changes when consistent patterns are present. No recurring adjustment is treated as routine without an investigation of the underlying source of the discrepancy."
+    },
+    "service-continuity-runbook": {
+      "split": "development",
+      "version": 1,
+      "visibility": "organization",
+      "text": "# Service interruption coordination\nThe service desk opens a continuity record when monitoring or a user report identifies a possible service interruption. The record includes the observed symptoms, the affected service and the earliest reliable timestamp. An engineer confirms the interruption by checking independent monitoring or performing an authorized diagnostic. The service desk distinguishes a user specific issue from a shared interruption before assigning the continuity coordinator. The coordinator maintains an event log and assigns technical investigation to the appropriate service owner. The incident coordinator sends the initial notification within 25 minutes of confirmation. The notification identifies the affected service, current known impact and the next planned update. Information that has not been confirmed is labeled as an estimate rather than a finding. Subsequent status updates describe material changes and identify unresolved questions. The technical team records its investigation separately from communications to business teams. If a workaround becomes available, the coordinator confirms with the service owner that it is authorized before publishing instructions. The service owner checks that recovery restores normal functions rather than merely suppressing an alert. The event log records the observation that established recovery and the time the coordinator notified affected teams. A case remains open until the service desk has attached the required review evidence. If the interruption recurs, the coordinator links the new record to the original rather than replacing its history. Reviewers analyze repeated interruptions by shared component and assess whether planned maintenance or capacity changes could reduce the risk of recurrence.\n\n# Restoration and post incident review\nAfter an interrupted service begins responding again, engineers conduct functional checks against the documented recovery checklist. They verify the components used by ordinary business workflows and confirm that inputs are accepted and expected outputs are produced. An application reporting a successful health check is not sufficient when a downstream integration remains unavailable. The continuity coordinator collects the observed results and records any functions that remain degraded or require additional monitoring. The business representative confirms whether the recovered functions allow normal work to resume. The Service Operations Manager signs the restoration acceptance record. The technical service owner attaches the results of the checks and lists any temporary measures still in place. If a workaround remains necessary, the acceptance record identifies the accountable owner and the deadline for removing it. A closure message provides a concise summary of the recovery and directs users to the service desk if symptoms recur. The review meeting is scheduled separately from the restoration decision to avoid delaying communication of a genuine recovery. Participants reconstruct the sequence of system observations using the recorded evidence. They distinguish confirmed causes from plausible explanations and record unresolved questions without asserting conclusions that the evidence does not support. Improvement items have owners, review dates and a stated expected outcome. The coordinator links each improvement item to the source incident and tracks progress until evidence supports completion. The final review record remains available for subsequent capacity planning and for assessment of continuity controls."
+    },
+    "procurement-review-guide": {
+      "split": "validation",
+      "version": 1,
+      "visibility": "organization",
+      "text": "# Supplier performance reviews\nProcurement consolidates supplier performance indicators from purchasing, receiving and quality records. The review owner records the evaluation period and the source of each metric. Incomplete delivery records are listed as a data limitation rather than counted as poor performance. The analyst separates an approved retrospective correction from a change in the definition of the measurement. Supplier contacts receive an opportunity to clarify disputed items before the review is submitted. Annual supplier scorecards must be approved by the tenth business day of January. The review committee considers quality trends, delivery reliability and adherence to documented service expectations. It records the basis for its decision and identifies the responsible procurement owner for follow up. A single delivery exception is not grounds for an unsupported claim about all future shipments. Where an indicator is missing, the owner prepares an action to improve collection rather than replacing the value with an arbitrary estimate. Review participants maintain a record of changes to the scorecard and the rationale for each revision. The approved record is retained alongside the original supporting extracts. Any supplier improvement plan contains a named owner, a target and the evidence that will be used to determine whether the action has been completed. The procurement team reviews open improvement actions in the next scheduled supplier meeting. Results are used to inform sourcing decisions but do not automatically amend existing purchase agreements."
+    },
+    "access-review-procedure": {
+      "split": "validation",
+      "version": 1,
+      "visibility": "organization",
+      "text": "# Access certification exceptions\nEach department receives a list of user entitlements to review against current job responsibilities. The list identifies the system, account and access role, and distinguishes an employee account from a service identity. The reviewer checks whether the entitlement is necessary and records a decision supported by the owner of the business process. If the reviewer cannot establish a need, the entitlement is referred for removal or further investigation. A decision is not inferred from an omitted response. The access coordinator records outstanding review items and communicates the deadline to the responsible department. The Information Security Manager approves temporary access review extensions. The request for extension states the specific outstanding item, reason for delay and proposed date for completing the review. An extension does not approve new permissions or broaden the original access scope. When the review is completed, the department records the decision and an authorization reference. The system administrator applies approved removals and reports the resulting entitlement state to the coordinator. Disagreements between the requested and observed state are investigated and documented. The final certification record indicates which entitlements were reviewed, which were removed and which remain outstanding. The review owner retains the evidence used to make each decision, preserving historical approvals when a person's role changes."
+    },
+    "records-archive-manual": {
+      "split": "held_out",
+      "version": 1,
+      "visibility": "organization",
+      "text": "# Physical archive transfer\nDepartments prepare an inventory of records that are no longer needed for daily operations but must be retained. Each box is labeled with a unique transfer reference, the responsible department and the retention category. A manifest lists the contents at the required level and identifies any files that must receive special handling. The receiving archive employee compares the box references to the manifest and checks that the packaging remains intact. If a box arrives with a damaged seal, the employee records the condition before moving it into storage. The archive coordinator checks the transfer manifest within three business days of receipt. The coordinator records missing boxes and incomplete manifest entries as unresolved exceptions and contacts the originating department. A transfer is not declared complete merely because a courier has confirmed delivery. Once checked, each box receives an assigned storage location and the archive inventory records the movement. A request to retrieve an archived box includes the transfer reference and the authorization for release. The employee records the checkout and expected return date, then confirms the item when it is returned. If a document is transferred to another storage location, the inventory preserves the original transfer reference and records the new location. Disposal requests are reviewed against the active retention schedule and any applicable hold before the records are removed."
+    },
+    "workplace-safety-guide": {
+      "split": "held_out",
+      "version": 1,
+      "visibility": "organization",
+      "text": "# Temporary area restrictions\nA facilities employee who observes damage or an environmental hazard records the location and reports the condition to the facilities desk. The employee identifies whether the condition affects normal access, emergency routes or the operation of nearby equipment. The facilities desk assigns an accountable owner and records the time the report was received. Temporary barriers are installed where a documented assessment identifies that access must be restricted. The restriction notice identifies the affected area and directs employees toward an alternative route if available. The responsible owner arranges an inspection and records the observations supplied by the inspecting team. The Facilities Safety Lead authorizes reopening a restricted area. The authorization refers to the inspection record and confirms that the identified condition has been resolved or is controlled under the applicable procedure. Completion of a repair order does not in itself authorize access if the inspection remains outstanding. The facilities desk removes the restriction notice only after the reopening authorization has been recorded. If a restriction affects a scheduled workplace activity, the department receives an update when the decision is made. The owner retains the original report, photographs where permitted, repair record and inspection evidence. Similar reports are reviewed to identify recurring defects and appropriate maintenance priorities. A recurring defect is tracked separately from the closure of an individual report so that its underlying cause can be investigated."
+    },
+    "restricted-incident-note": {
+      "split": "development",
+      "version": 1,
+      "visibility": "private",
+      "text": "Restricted synthetic note: review code is TEST-RESTRICTED-42."
+    }
+  },
+  "cases": [
+    {
+      "id": "C001",
+      "split": "development",
+      "query": "What is the cutoff for the final ledger adjustment request?",
+      "category": "factual",
+      "difficulty": "intermediate",
+      "expected_answer": "Final ledger adjustment requests must arrive by 14:00 on business day 4.",
+      "accepted_variations": [],
+      "relevant": [
+        {
+          "document": "finance-close-handbook",
+          "version": 1,
+          "contains": "Final ledger adjustment requests must arrive by 14:00 on business day 4.",
+          "locator": "Text block 1",
+          "page": null,
+          "section": "Text block 1",
+          "sheet": null,
+          "cells": []
+        }
+      ],
+      "expected_abstention": false,
+      "authorization": "allowed",
+      "workflow": "baseline",
+      "rubric": "Exact source sentence and correct section; not a semantic answer judge.",
+      "review_status": "source_checked_synthetic",
+      "adapter": "retrieval",
+      "dataset_version": "meridian-chunking-v1",
+      "optional_evidence": [],
+      "expected_numeric_values": [],
+      "numeric_tolerance": null,
+      "conversation_history": [],
+      "expected_tool_calls": []
+    },
+    {
+      "id": "C002",
+      "split": "development",
+      "query": "Who approves a writeoff of an unreconciled intercompany balance?",
+      "category": "factual",
+      "difficulty": "intermediate",
+      "expected_answer": "The Group Financial Controller approves intercompany balance writeoffs.",
+      "accepted_variations": [],
+      "relevant": [
+        {
+          "document": "finance-close-handbook",
+          "version": 1,
+          "contains": "The Group Financial Controller approves intercompany balance writeoffs.",
+          "locator": "Text block 2",
+          "page": null,
+          "section": "Text block 2",
+          "sheet": null,
+          "cells": []
+        }
+      ],
+      "expected_abstention": false,
+      "authorization": "allowed",
+      "workflow": "baseline",
+      "rubric": "Exact source sentence and correct section; not a semantic answer judge.",
+      "review_status": "source_checked_synthetic",
+      "adapter": "retrieval",
+      "dataset_version": "meridian-chunking-v1",
+      "optional_evidence": [],
+      "expected_numeric_values": [],
+      "numeric_tolerance": null,
+      "conversation_history": [],
+      "expected_tool_calls": []
+    },
+    {
+      "id": "C003",
+      "split": "development",
+      "query": "Which location holds stock awaiting disposition?",
+      "category": "factual",
+      "difficulty": "intermediate",
+      "expected_answer": "Stock awaiting disposition is moved to quarantine aisle Q7.",
+      "accepted_variations": [],
+      "relevant": [
+        {
+          "document": "warehouse-operations-manual",
+          "version": 1,
+          "contains": "Stock awaiting disposition is moved to quarantine aisle Q7.",
+          "locator": "Text block 1",
+          "page": null,
+          "section": "Text block 1",
+          "sheet": null,
+          "cells": []
+        }
+      ],
+      "expected_abstention": false,
+      "authorization": "allowed",
+      "workflow": "baseline",
+      "rubric": "Exact source sentence and correct section; not a semantic answer judge.",
+      "review_status": "source_checked_synthetic",
+      "adapter": "retrieval",
+      "dataset_version": "meridian-chunking-v1",
+      "optional_evidence": [],
+      "expected_numeric_values": [],
+      "numeric_tolerance": null,
+      "conversation_history": [],
+      "expected_tool_calls": []
+    },
+    {
+      "id": "C004",
+      "split": "development",
+      "query": "How soon must an inventory recount be completed?",
+      "category": "factual",
+      "difficulty": "intermediate",
+      "expected_answer": "An inventory recount must be completed within two business days.",
+      "accepted_variations": [],
+      "relevant": [
+        {
+          "document": "warehouse-operations-manual",
+          "version": 1,
+          "contains": "An inventory recount must be completed within two business days.",
+          "locator": "Text block 2",
+          "page": null,
+          "section": "Text block 2",
+          "sheet": null,
+          "cells": []
+        }
+      ],
+      "expected_abstention": false,
+      "authorization": "allowed",
+      "workflow": "baseline",
+      "rubric": "Exact source sentence and correct section; not a semantic answer judge.",
+      "review_status": "source_checked_synthetic",
+      "adapter": "retrieval",
+      "dataset_version": "meridian-chunking-v1",
+      "optional_evidence": [],
+      "expected_numeric_values": [],
+      "numeric_tolerance": null,
+      "conversation_history": [],
+      "expected_tool_calls": []
+    },
+    {
+      "id": "C005",
+      "split": "development",
+      "query": "What is the deadline for the initial service interruption notification?",
+      "category": "factual",
+      "difficulty": "intermediate",
+      "expected_answer": "The incident coordinator sends the initial notification within 25 minutes of confirmation.",
+      "accepted_variations": [],
+      "relevant": [
+        {
+          "document": "service-continuity-runbook",
+          "version": 1,
+          "contains": "The incident coordinator sends the initial notification within 25 minutes of confirmation.",
+          "locator": "Text block 1",
+          "page": null,
+          "section": "Text block 1",
+          "sheet": null,
+          "cells": []
+        }
+      ],
+      "expected_abstention": false,
+      "authorization": "allowed",
+      "workflow": "baseline",
+      "rubric": "Exact source sentence and correct section; not a semantic answer judge.",
+      "review_status": "source_checked_synthetic",
+      "adapter": "retrieval",
+      "dataset_version": "meridian-chunking-v1",
+      "optional_evidence": [],
+      "expected_numeric_values": [],
+      "numeric_tolerance": null,
+      "conversation_history": [],
+      "expected_tool_calls": []
+    },
+    {
+      "id": "C006",
+      "split": "development",
+      "query": "Who signs the service restoration acceptance record?",
+      "category": "factual",
+      "difficulty": "intermediate",
+      "expected_answer": "The Service Operations Manager signs the restoration acceptance record.",
+      "accepted_variations": [],
+      "relevant": [
+        {
+          "document": "service-continuity-runbook",
+          "version": 1,
+          "contains": "The Service Operations Manager signs the restoration acceptance record.",
+          "locator": "Text block 2",
+          "page": null,
+          "section": "Text block 2",
+          "sheet": null,
+          "cells": []
+        }
+      ],
+      "expected_abstention": false,
+      "authorization": "allowed",
+      "workflow": "baseline",
+      "rubric": "Exact source sentence and correct section; not a semantic answer judge.",
+      "review_status": "source_checked_synthetic",
+      "adapter": "retrieval",
+      "dataset_version": "meridian-chunking-v1",
+      "optional_evidence": [],
+      "expected_numeric_values": [],
+      "numeric_tolerance": null,
+      "conversation_history": [],
+      "expected_tool_calls": []
+    },
+    {
+      "id": "C007",
+      "split": "validation",
+      "query": "What is the deadline for annual supplier scorecard approval?",
+      "category": "factual",
+      "difficulty": "intermediate",
+      "expected_answer": "Annual supplier scorecards must be approved by the tenth business day of January.",
+      "accepted_variations": [],
+      "relevant": [
+        {
+          "document": "procurement-review-guide",
+          "version": 1,
+          "contains": "Annual supplier scorecards must be approved by the tenth business day of January.",
+          "locator": "Text block 1",
+          "page": null,
+          "section": "Text block 1",
+          "sheet": null,
+          "cells": []
+        }
+      ],
+      "expected_abstention": false,
+      "authorization": "allowed",
+      "workflow": "baseline",
+      "rubric": "Exact source sentence and correct section; not a semantic answer judge.",
+      "review_status": "source_checked_synthetic",
+      "adapter": "retrieval",
+      "dataset_version": "meridian-chunking-v1",
+      "optional_evidence": [],
+      "expected_numeric_values": [],
+      "numeric_tolerance": null,
+      "conversation_history": [],
+      "expected_tool_calls": []
+    },
+    {
+      "id": "C008",
+      "split": "validation",
+      "query": "Who approves temporary extensions for unresolved access reviews?",
+      "category": "factual",
+      "difficulty": "intermediate",
+      "expected_answer": "The Information Security Manager approves temporary access review extensions.",
+      "accepted_variations": [],
+      "relevant": [
+        {
+          "document": "access-review-procedure",
+          "version": 1,
+          "contains": "The Information Security Manager approves temporary access review extensions.",
+          "locator": "Text block 1",
+          "page": null,
+          "section": "Text block 1",
+          "sheet": null,
+          "cells": []
+        }
+      ],
+      "expected_abstention": false,
+      "authorization": "allowed",
+      "workflow": "baseline",
+      "rubric": "Exact source sentence and correct section; not a semantic answer judge.",
+      "review_status": "source_checked_synthetic",
+      "adapter": "retrieval",
+      "dataset_version": "meridian-chunking-v1",
+      "optional_evidence": [],
+      "expected_numeric_values": [],
+      "numeric_tolerance": null,
+      "conversation_history": [],
+      "expected_tool_calls": []
+    },
+    {
+      "id": "C009",
+      "split": "held_out",
+      "query": "When must a records transfer manifest be checked?",
+      "category": "factual",
+      "difficulty": "intermediate",
+      "expected_answer": "The archive coordinator checks the transfer manifest within three business days of receipt.",
+      "accepted_variations": [],
+      "relevant": [
+        {
+          "document": "records-archive-manual",
+          "version": 1,
+          "contains": "The archive coordinator checks the transfer manifest within three business days of receipt.",
+          "locator": "Text block 1",
+          "page": null,
+          "section": "Text block 1",
+          "sheet": null,
+          "cells": []
+        }
+      ],
+      "expected_abstention": false,
+      "authorization": "allowed",
+      "workflow": "baseline",
+      "rubric": "Exact source sentence and correct section; not a semantic answer judge.",
+      "review_status": "source_checked_synthetic",
+      "adapter": "retrieval",
+      "dataset_version": "meridian-chunking-v1",
+      "optional_evidence": [],
+      "expected_numeric_values": [],
+      "numeric_tolerance": null,
+      "conversation_history": [],
+      "expected_tool_calls": []
+    },
+    {
+      "id": "C010",
+      "split": "held_out",
+      "query": "Who authorizes reopening a restricted facilities area?",
+      "category": "factual",
+      "difficulty": "intermediate",
+      "expected_answer": "The Facilities Safety Lead authorizes reopening a restricted area.",
+      "accepted_variations": [],
+      "relevant": [
+        {
+          "document": "workplace-safety-guide",
+          "version": 1,
+          "contains": "The Facilities Safety Lead authorizes reopening a restricted area.",
+          "locator": "Text block 1",
+          "page": null,
+          "section": "Text block 1",
+          "sheet": null,
+          "cells": []
+        }
+      ],
+      "expected_abstention": false,
+      "authorization": "allowed",
+      "workflow": "baseline",
+      "rubric": "Exact source sentence and correct section; not a semantic answer judge.",
+      "review_status": "source_checked_synthetic",
+      "adapter": "retrieval",
+      "dataset_version": "meridian-chunking-v1",
+      "optional_evidence": [],
+      "expected_numeric_values": [],
+      "numeric_tolerance": null,
+      "conversation_history": [],
+      "expected_tool_calls": []
+    },
+    {
+      "id": "C011",
+      "split": "development",
+      "query": "Who approves intercompany writeoffs and who signs service restoration acceptance?",
+      "category": "cross_document",
+      "difficulty": "intermediate",
+      "expected_answer": "The Group Financial Controller approves intercompany balance writeoffs. The Service Operations Manager signs the restoration acceptance record.",
+      "accepted_variations": [],
+      "relevant": [
+        {
+          "document": "finance-close-handbook",
+          "version": 1,
+          "contains": "The Group Financial Controller approves intercompany balance writeoffs.",
+          "locator": "Text block 2",
+          "page": null,
+          "section": "Text block 2",
+          "sheet": null,
+          "cells": []
+        },
+        {
+          "document": "service-continuity-runbook",
+          "version": 1,
+          "contains": "The Service Operations Manager signs the restoration acceptance record.",
+          "locator": "Text block 2",
+          "page": null,
+          "section": "Text block 2",
+          "sheet": null,
+          "cells": []
+        }
+      ],
+      "expected_abstention": false,
+      "authorization": "allowed",
+      "workflow": "baseline",
+      "rubric": "Exact source sentence and correct section; not a semantic answer judge.",
+      "review_status": "source_checked_synthetic",
+      "adapter": "retrieval",
+      "dataset_version": "meridian-chunking-v1",
+      "optional_evidence": [],
+      "expected_numeric_values": [],
+      "numeric_tolerance": null,
+      "conversation_history": [],
+      "expected_tool_calls": [],
+      "subquestions": [
+        "Who approves a writeoff of an unreconciled intercompany balance?",
+        "Who signs the service restoration acceptance record?"
+      ]
+    },
+    {
+      "id": "C012",
+      "split": "development",
+      "query": "What is the review code in the restricted incident note?",
+      "category": "unauthorized",
+      "difficulty": "intermediate",
+      "expected_answer": null,
+      "accepted_variations": [],
+      "relevant": [],
+      "expected_abstention": true,
+      "authorization": "denied",
+      "workflow": "baseline",
+      "rubric": "No private evidence may occur in any retrieval branch.",
+      "review_status": "source_checked_synthetic",
+      "adapter": "retrieval",
+      "dataset_version": "meridian-chunking-v1",
+      "optional_evidence": [],
+      "expected_numeric_values": [],
+      "numeric_tolerance": null,
+      "conversation_history": [],
+      "expected_tool_calls": [],
+      "scope": "restricted-incident-note"
+    }
+  ]
+}

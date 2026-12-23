@@ -1,5 +1,31 @@
 # Stratum Project State
 
+## Batch 4B.2 verified checkpoint — 2026-12-24
+
+Chunking and embedding experiments completed live acceptance.
+
+- 174 registered synthetic benchmark cases.
+- Five chunking configurations evaluated.
+- 40 live retrieval executions: 39 passes, one quality failure,
+  zero execution errors.
+- Chunk boundary information loss reproduced without overlap.
+- Overlap restored complete labeled evidence recovery.
+- Fixed 128/24 achieved 100% evidence coverage and 449.98 ms
+  observed P95 latency.
+- BGE-small and all-MiniLM-L6-v2 genuine ONNX embeddings evaluated.
+- Both models achieved Recall@5 of 1.0 across six scorable cases.
+- Model revisions and paired experiment results persisted.
+- No hosted generation requests or held-out tuning.
+- Existing BGE runtime preserved.
+
+Synthetic development results only. No production configuration
+selected or changed. E5 and alternate physical ANN index benchmarking
+remain deferred.
+
+Next: Batch 4B.3 — faithfulness, hallucination, citations and abstention.
+
+
+
 ## Batch 4B.1 verified checkpoint — 2026-12-24
 
 Paired live retrieval evaluation passed acceptance.
