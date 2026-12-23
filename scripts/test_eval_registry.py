@@ -9,7 +9,7 @@ from evaluation_run import latest,report,compare,evaluate
 class RegistryTests(unittest.TestCase):
     def test_catalog(self):
         entries=load_registry()
-        self.assertEqual(sum(m["count"] for m,d in entries.values()),174)
+        self.assertEqual(sum(m["count"] for m,d in entries.values()),188)
         m,d=entries["meridian-enterprise-v1"]
         self.assertEqual(m["splits"],{"development":25,"validation":25,"held_out":27})
         self.assertEqual(len(d["cases"]),77)
@@ -17,7 +17,7 @@ class RegistryTests(unittest.TestCase):
     def test_tamper(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
-            for name in ("registry.json","enterprise_v1.json","advanced_questions.json","questions.json","chunking_v1.json"):
+            for name in ("registry.json","enterprise_v1.json","advanced_questions.json","questions.json","chunking_v1.json","grounding_v1.json"):
                 shutil.copyfile(DIR/name,root/name)
             with (root/"enterprise_v1.json").open("a") as fp: fp.write(" ")
             with self.assertRaises(ValueError): load_registry(root)

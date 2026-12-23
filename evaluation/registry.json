@@ -90,6 +90,29 @@
       "sha256": "06d0dc25d49d85ef268e7fb8f1733c169b2f007f63ac933c73728c8547c6f579",
       "adapter": "chunking",
       "limitations": "Small source-grouped synthetic corpus; source anchors are not exhaustive relevance judgments."
+    },
+    {
+      "id": "meridian-grounding-v1",
+      "name": "meridian-grounding-v1",
+      "version": 1,
+      "category": "grounding",
+      "description": "Synthetic claim, citation and abstention rubrics",
+      "created_at": "2026-12-24",
+      "path": "grounding_v1.json",
+      "collection": "Meridian fictional fixtures",
+      "source_versions": "Text v1, explicit locators",
+      "schema_version": 1,
+      "designation": "synthetic",
+      "review_status": "source_checked_synthetic_not_independent_human_review",
+      "count": 14,
+      "splits": {
+        "development": 12,
+        "validation": 1,
+        "held_out": 1
+      },
+      "sha256": "48251640f32d50594b079ba278a8cc0d89e7ca3a64f4d425e4658506254564ca",
+      "adapter": "grounding",
+      "limitations": "Small deterministic phrase and exact citation rubric, not semantic entailment or representative real-world accuracy."
     }
   ]
 }

@@ -113,6 +113,7 @@ def run(args,entries):
     from index_smoke import account,ready
     from batch1_finish_smoke import upload
     meta,data=entries[args.dataset]
+    if meta["adapter"]=="grounding":raise ValueError("Use grounding_eval.py for grounding rubrics")
     if meta["adapter"]=="legacy_retrieval":
         raise ValueError("Use scripts/evaluate_retrieval.py for legacy corpus; registry preserves its version")
     selected=[c for c in data["cases"] if c["split"]==args.split and (not args.case or c["id"] in args.case) and (not args.category or c.get("category",c.get("kind"))==args.category)]

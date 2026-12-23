@@ -104,3 +104,20 @@ Batch 4 awaits approval.
 
 4A limitations: synthetic labels, limited live smoke cohort,
 public benchmark and LLM-assisted generation pending.
+
+
+## Batch 4B.3 — Verified grounding checkpoint
+
+| Feature | Status |
+|---|---|
+| Claim-level deterministic grounding evaluation | Verified |
+| Citation integrity and authorization | Verified |
+| Hallucination mutation tests | Verified |
+| Abstention and conflicting evidence evaluation | Verified |
+| Privacy guardrail v2 | Verified |
+| Persistent targeted benchmark recovery | Verified |
+| Semantic entailment and LLM-as-a-judge | Next |
+
+See BATCH4_GROUNDING_EVALUATION.md for measured
+results and limitations. This checkpoint supersedes
+previous pending 4B.3 statuses.

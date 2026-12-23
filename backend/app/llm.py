@@ -112,12 +112,12 @@ class Provider:
         path="/models/"+c.model if c.provider=="gemini" else "/models"
         request(c,path,headers=self.headers(),retry=False,before=before)
         return {**c.status(),"reachable":True}
-    def generate(self,system,prompt,schema,cancel,before):
+    def generate(self,system,prompt,schema,cancel,before,*,server_excerpt_ids=False):
         c=self.cfg;h=self.headers()
         if not c.status()["configured"]:raise ProviderError("not_configured")
         if c.external:
             from app.privacy import outbound_check, PrivacyError
-            try:outbound_check(system,prompt,schema)
+            try:outbound_check(system,prompt,schema,server_excerpt_ids=server_excerpt_ids)
             except PrivacyError as exc:raise ProviderError(str(exc)) from None
         if c.provider=="gemini":
             path="/models/"+c.model
@@ -191,11 +191,11 @@ class Gateway:
         self.current=primary
         self.backup=fallback_config(primary)
         self.attempts=[]
-    def generate(self,system,prompt,schema,cancel,before):
+    def generate(self,system,prompt,schema,cancel,before,*,server_excerpt_ids=False):
         while True:
             cfg=self.current
             try:
-                raw,usage=Provider(cfg).generate(system,prompt,schema,cancel,lambda:before(cfg))
+                raw,usage=Provider(cfg).generate(system,prompt,schema,cancel,lambda:before(cfg),server_excerpt_ids=server_excerpt_ids)
                 self.attempts.append({"provider":cfg.provider,"model":cfg.model,"status":"completed"})
                 return raw,{**usage,"provider":cfg.provider,"model":cfg.model,"provider_attempts":list(self.attempts)}
             except ProviderError as exc:

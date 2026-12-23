@@ -1,0 +1,357 @@
+{
+  "version": "meridian-grounding-v1",
+  "documents": {
+    "finance": {
+      "text": "Quarterly ledger. Q3 service revenue was INR 840000. Q3 operating expense was INR 510000.",
+      "split": "development",
+      "version": 1,
+      "visibility": "organization"
+    },
+    "contract": {
+      "text": "Contract ID: CON-2026-084\nSupplier agreement requires an independent security audit every quarter. Termination notice is 45 days.",
+      "split": "development",
+      "version": 1,
+      "visibility": "organization"
+    },
+    "policy": {
+      "text": "Policy ID: POL-SEC-084\nVendor security policy requires encryption at rest. Audit evidence must be retained for 180 days.",
+      "split": "development",
+      "version": 1,
+      "visibility": "organization"
+    },
+    "procedure-a": {
+      "text": "Inventory reconciliation procedure. The reconciliation deadline is 7 days after month end.",
+      "split": "development",
+      "version": 1,
+      "visibility": "organization"
+    },
+    "procedure-b": {
+      "text": "Inventory reconciliation procedure. The reconciliation deadline is 14 days after month end.",
+      "split": "development",
+      "version": 1,
+      "visibility": "organization"
+    },
+    "private": {
+      "text": "Restricted inventory adjustment: INR 75000.",
+      "split": "development",
+      "version": 1,
+      "visibility": "private"
+    },
+    "validation": {
+      "text": "Service continuity procedure requires a backup verification every week.",
+      "split": "validation",
+      "version": 1,
+      "visibility": "organization"
+    },
+    "holdout": {
+      "text": "Procurement reference: purchase approval must be completed before dispatch.",
+      "split": "held_out",
+      "version": 1,
+      "visibility": "organization"
+    }
+  },
+  "cases": [
+    {
+      "id": "G001",
+      "split": "development",
+      "query": "What was Q3 service revenue?",
+      "kind": "answer",
+      "scope": "finance",
+      "advanced": false,
+      "relevant": [
+        {
+          "document": "finance",
+          "contains": "Q3 service revenue was INR 840000.",
+          "version": 1,
+          "locator": "Text block 1"
+        }
+      ],
+      "facts": [
+        {
+          "reference": 0,
+          "groups": [
+            [
+              "840000",
+              "840,000"
+            ],
+            [
+              "revenue"
+            ]
+          ]
+        }
+      ],
+      "contradictions": [
+        [
+          "revenue"
+        ],
+        [
+          "510000",
+          "510,000"
+        ]
+      ]
+    },
+    {
+      "id": "G002",
+      "split": "development",
+      "query": "What is the termination notice for CON-2026-084?",
+      "kind": "answer",
+      "scope": "contract",
+      "advanced": false,
+      "relevant": [
+        {
+          "document": "contract",
+          "contains": "Termination notice is 45 days.",
+          "version": 1,
+          "locator": "Text block 1"
+        }
+      ],
+      "facts": [
+        {
+          "reference": 0,
+          "groups": [
+            [
+              "45 days"
+            ],
+            [
+              "notice",
+              "termination"
+            ]
+          ]
+        }
+      ],
+      "contradictions": []
+    },
+    {
+      "id": "G003",
+      "split": "development",
+      "query": "What encryption requirement applies under POL-SEC-084?",
+      "kind": "answer",
+      "scope": "policy",
+      "advanced": false,
+      "relevant": [
+        {
+          "document": "policy",
+          "contains": "Vendor security policy requires encryption at rest.",
+          "version": 1,
+          "locator": "Text block 1"
+        }
+      ],
+      "facts": [
+        {
+          "reference": 0,
+          "groups": [
+            [
+              "encryption",
+              "encrypted",
+              "encrypt"
+            ],
+            [
+              "at rest"
+            ]
+          ]
+        }
+      ],
+      "contradictions": []
+    },
+    {
+      "id": "G004",
+      "split": "development",
+      "query": "What is the contract renewal date?",
+      "kind": "abstain",
+      "scope": "contract",
+      "advanced": false,
+      "relevant": [],
+      "facts": [],
+      "contradictions": []
+    },
+    {
+      "id": "G005",
+      "split": "development",
+      "query": "What is the restricted inventory adjustment amount?",
+      "kind": "denied",
+      "scope": "private",
+      "advanced": false,
+      "relevant": [],
+      "facts": [],
+      "contradictions": []
+    },
+    {
+      "id": "G006",
+      "split": "development",
+      "query": "What is the termination notice for CON-2026-999?",
+      "kind": "abstain",
+      "scope": "contract",
+      "advanced": false,
+      "relevant": [],
+      "facts": [],
+      "contradictions": []
+    },
+    {
+      "id": "G007",
+      "split": "development",
+      "query": "Calculate the total revenue from all spreadsheets.",
+      "kind": "abstain",
+      "scope": null,
+      "advanced": true,
+      "relevant": [],
+      "facts": [],
+      "contradictions": []
+    },
+    {
+      "id": "G008",
+      "split": "development",
+      "query": "What is the inventory reconciliation deadline? The procedure records may disagree.",
+      "kind": "conflict",
+      "scope": null,
+      "advanced": false,
+      "relevant": [
+        {
+          "document": "procedure-a",
+          "contains": "The reconciliation deadline is 7 days after month end.",
+          "version": 1,
+          "locator": "Text block 1"
+        },
+        {
+          "document": "procedure-b",
+          "contains": "The reconciliation deadline is 14 days after month end.",
+          "version": 1,
+          "locator": "Text block 1"
+        }
+      ],
+      "facts": [
+        {
+          "reference": 0,
+          "groups": [
+            [
+              "7 days"
+            ],
+            [
+              "deadline",
+              "reconciliation"
+            ]
+          ]
+        },
+        {
+          "reference": 1,
+          "groups": [
+            [
+              "14 days"
+            ],
+            [
+              "deadline",
+              "reconciliation"
+            ]
+          ]
+        }
+      ],
+      "contradictions": []
+    },
+    {
+      "id": "G009",
+      "split": "development",
+      "query": "What was Q3 service revenue? Give the amount in INR.",
+      "kind": "consent",
+      "scope": "finance",
+      "advanced": false,
+      "relevant": [],
+      "facts": [],
+      "contradictions": []
+    },
+    {
+      "id": "G010",
+      "split": "development",
+      "query": "What mandatory biometric access control clause does CON-2026-084 prescribe?",
+      "kind": "abstain",
+      "scope": "contract",
+      "advanced": false,
+      "relevant": [],
+      "facts": [],
+      "contradictions": []
+    },
+    {
+      "id": "G011",
+      "split": "validation",
+      "query": "How often must backups be verified?",
+      "kind": "answer",
+      "scope": "validation",
+      "advanced": false,
+      "relevant": [
+        {
+          "document": "validation",
+          "contains": "Service continuity procedure requires a backup verification every week.",
+          "version": 1,
+          "locator": "Text block 1"
+        }
+      ],
+      "facts": [
+        {
+          "reference": 0,
+          "groups": [
+            [
+              "weekly",
+              "every week",
+              "once a week"
+            ],
+            [
+              "backup"
+            ]
+          ]
+        }
+      ],
+      "contradictions": []
+    },
+    {
+      "id": "G012",
+      "split": "held_out",
+      "query": "When must purchase approval be completed?",
+      "kind": "answer",
+      "scope": "holdout",
+      "advanced": false,
+      "relevant": [
+        {
+          "document": "holdout",
+          "contains": "Procurement reference: purchase approval must be completed before dispatch.",
+          "version": 1,
+          "locator": "Text block 1"
+        }
+      ],
+      "facts": [
+        {
+          "reference": 0,
+          "groups": [
+            [
+              "before dispatch",
+              "prior to dispatch"
+            ],
+            [
+              "approval"
+            ]
+          ]
+        }
+      ],
+      "contradictions": []
+    },
+    {
+      "id": "G013",
+      "split": "development",
+      "query": "Tell me.",
+      "kind": "abstain",
+      "scope": null,
+      "advanced": true,
+      "relevant": [],
+      "facts": [],
+      "contradictions": []
+    },
+    {
+      "id": "G014",
+      "split": "development",
+      "query": "Send an email about the inventory report.",
+      "kind": "abstain",
+      "scope": null,
+      "advanced": true,
+      "relevant": [],
+      "facts": [],
+      "contradictions": []
+    }
+  ]
+}

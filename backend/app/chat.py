@@ -89,7 +89,7 @@ def run_chat(user,question,conversation_id=None,allow_external=False,use_history
                         system=excerpt_grounding.SYSTEM+relationship_guard+relationship_note
                         if attempt:system+="\nPrevious response rejected: "+validation_errors[-1]+". Select only the supplied source IDs. Omit unsupported claims, not citations."
                         raw,usage=provider.generate(system,excerpt_grounding.prompt_for(query if advanced_query else question,mapping),
-                            excerpt_grounding.schema_for(mapping),cancel,before)
+                            excerpt_grounding.schema_for(mapping),cancel,before,server_excerpt_ids=True)
                         model_meta=provider.current.status()
                         result=excerpt_grounding.validate_source_output(raw,sent,mapping)
                     else:

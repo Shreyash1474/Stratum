@@ -47,7 +47,7 @@ def eligible(case,profile):
     return True
 
 @contextmanager
-def fixture(data,split,chunk_config=None):
+def fixture(data,split,chunk_config=None,generation_allowed=False,with_foreign=False):
     from index_smoke import account,ready
     from batch1_finish_smoke import upload
     owner=foreign=member=None
@@ -95,8 +95,12 @@ def fixture(data,split,chunk_config=None):
                     parent_utf8_bytes=sum(len(x["content"].encode("utf-8")) for x in parents["items"]),
                     model_tokens=[x["model_token_count"] for x in chunks[key]],
                     provenance_spans=sum(len(x["provenance"]["sources"]) for x in chunks[key]))
-        yield member,docs,denied,inventory,chunks
+        if generation_allowed:owner.request("/organizations/generation-policy","PUT",{"allowed":True})
+        yield (member,docs,denied,inventory,chunks,foreign) if with_foreign else (member,docs,denied,inventory,chunks)
     finally:
+        if generation_allowed and owner:
+            try:owner.request("/organizations/generation-policy","PUT",{"allowed":False})
+            except Exception:print("WARNING: synthetic generation policy cleanup failed",flush=True)
         for client,did in reversed(created):
             try:client.request("/documents/"+did,"DELETE")
             except Exception:print("WARNING: fixture cleanup failed",did,flush=True)
@@ -191,6 +195,7 @@ def paired(base,candidate):
 def matrix(args):
     entries=load_registry()
     meta,data=entries[args.dataset]
+    if meta["adapter"]=="grounding":raise ValueError("Use grounding_eval.py for grounding rubrics")
     if meta["adapter"]=="legacy_retrieval":raise ValueError("Legacy benchmark retains its own chunk reference evaluator")
     cases=[c for c in data["cases"] if c["split"]==args.split and c.get("adapter")!="routing" and (not args.case or c["id"] in args.case)]
     if not cases or (args.case and set(args.case)!={c["id"] for c in cases}):raise ValueError("Case selection mismatch")

@@ -1,5 +1,25 @@
 # Stratum Project State
 
+
+## Batch 4B.3 verified checkpoint — 2026-12-24
+
+- 188 registered synthetic benchmark cases.
+- 40 focused automated tests passed.
+- 12/12 live development cases passed across initial
+  execution and targeted recovery.
+- 100% returned citation validity.
+- 100% labeled fact coverage.
+- 7/7 correct abstentions.
+- Privacy guardrail v2 verified.
+- Original and recovery benchmark records preserved.
+- No privacy bypass, model change or held-out tuning.
+
+Next milestone: Batch 4B.4 — semantic evaluation,
+RAGAS, LLM-as-a-judge and prompt regression.
+
+See docs/BATCH4_GROUNDING_EVALUATION.md.
+
+
 ## Batch 4B.2 verified checkpoint — 2026-12-24
 
 Chunking and embedding experiments completed live acceptance.

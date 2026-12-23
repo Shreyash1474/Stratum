@@ -29,7 +29,7 @@ class GatewayTests(unittest.TestCase):
     def test_fallback_is_explicit_and_budget_callback_matches(self):
         with patch.dict(os.environ,{"LLM_FALLBACK_ENABLED":"true","LLM_FALLBACK_API_KEY":"backup-test-key"}):
             seen=[]
-            def generate(self,system,prompt,schema,cancel,before):
+            def generate(self,system,prompt,schema,cancel,before,*,server_excerpt_ids=False):
                 before()
                 if self.cfg.provider=="groq":raise ProviderError("daily_limit")
                 return "{}",{}

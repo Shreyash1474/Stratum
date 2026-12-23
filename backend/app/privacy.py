@@ -7,7 +7,7 @@ from threading import Lock
 
 from app.entities import MODEL, pipeline
 
-VERSION = "stratum-privacy:1"
+VERSION = "stratum-privacy:2"
 TYPES = ("email", "phone", "person", "government_id", "bank_account", "payment_card", "custom_id")
 MAX_CHARS = 120_000
 MAX_ITEMS = 800
@@ -121,7 +121,46 @@ def strings(value):
     elif isinstance(value,(int,float)) and not isinstance(value,bool):
         yield str(value)
 
-def outbound_check(system,prompt,schema):
+def excerpt_ner_parts(decoded, schema):
+    """Omit only server-issued source-ID scalar values from PERSON inference.
+
+    Called only by the internal excerpt generation path. All values, including
+    these IDs, still pass structural PII rules. No user input can set this flag.
+    Verify exact structure; malformed internal payloads fail closed.
+    """
+    if not isinstance(decoded,dict) or set(decoded)!={"question","authorized_excerpts"} or not isinstance(decoded["question"],str):
+        raise PrivacyError("privacy_payload_invalid")
+    excerpts=decoded["authorized_excerpts"]
+    if not isinstance(excerpts,list) or not excerpts:
+        raise PrivacyError("privacy_payload_invalid")
+    ids=[]
+    parts=["question",decoded["question"],"authorized_excerpts"]
+    for i,entry in enumerate(excerpts,1):
+        if (not isinstance(entry,dict) or set(entry)!={"source_id","title","version","content"}
+                or entry["source_id"]!=f"S{i}" or not isinstance(entry["title"],str)
+                or type(entry["version"]) is not int or not isinstance(entry["content"],str)):
+            raise PrivacyError("privacy_payload_invalid")
+        ids.append(entry["source_id"])
+        for k,v in entry.items():
+            parts.append(k)
+            if k!="source_id":parts.extend(strings(v))
+    try:
+        enum=schema["properties"]["claims"]["items"]["properties"]["references"]["items"]["enum"]
+    except (KeyError,TypeError):raise PrivacyError("privacy_payload_invalid") from None
+    if enum!=ids:raise PrivacyError("privacy_payload_invalid")
+    return parts
+
+# Exact fiscal-quarter abbreviation immediately followed by a financial metric.
+# Do not suppress PERSON spans containing a name, or isolated aliases like Q3.
+FINANCIAL_QUARTER_FOLLOW=re.compile(r"\s+(?:(?:service|operating|net|gross|total)\s+)?(?:revenue|expenses?|profit|loss|income|sales|earnings|turnover|margin)\b",re.I)
+
+def fiscal_quarter_false_positive(source,hit):
+    return (hit.kind=="person" and hit.method=="spacy"
+            and re.fullmatch(r"Q[1-4]",source[hit.start:hit.end]) is not None
+            and (hit.start==0 or not source[hit.start-1].isalnum())
+            and FINANCIAL_QUARTER_FOLLOW.match(source,hit.end) is not None)
+
+def outbound_check(system,prompt,schema,*,server_excerpt_ids=False):
     """Block rather than silently rewrite the source grounding contract.
 
     Inspect decoded JSON strings (not just escaped serialization). All supported
@@ -136,7 +175,11 @@ def outbound_check(system,prompt,schema):
             raise PrivacyError("privacy_scope_exceeds_limit")
         # System and schema are server-owned at all current call sites; apply
         # structural rules there as defense in depth. NER scans user/evidence values.
-        if any(rule_hits(s) for s in static+parts) or any(detect_many(parts)):
+        if any(rule_hits(s) for s in static+parts):
             raise PrivacyError("privacy_sensitive_data_detected")
+        ner_parts=excerpt_ner_parts(decoded,schema) if server_excerpt_ids else parts
+        for source,hits in zip(ner_parts,detect_many(ner_parts)):
+            if any(not fiscal_quarter_false_positive(source,h) for h in hits):
+                raise PrivacyError("privacy_sensitive_data_detected")
     except PrivacyError:raise
     except Exception:raise PrivacyError("privacy_detector_unavailable") from None

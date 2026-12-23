@@ -26,6 +26,8 @@ def load_registry(root=DIR):
             raise ValueError("Dataset metadata mismatch")
         if meta["adapter"] in ("enterprise","chunking"):
             validate_enterprise(data)
+        if meta["adapter"]=="grounding":
+            validate_grounding(data)
         entries[meta["id"]]=(meta,data)
     return entries
 
@@ -54,6 +56,23 @@ def validate_enterprise(data):
             raise ValueError("Missing routing truth")
         if c["adapter"]=="retrieval" and not c["relevant"] and not c["expected_abstention"]:
             raise ValueError("Missing retrieval truth")
+
+def validate_grounding(data):
+    for c in data["cases"]:
+        if c["kind"] not in {"answer","abstain","denied","conflict","consent"}:raise ValueError("Invalid grounding case kind")
+        if c.get("scope"):
+            d=data["documents"][c["scope"]]
+            if d["split"]!=c["split"] or (d["visibility"]=="private")!=(c["kind"]=="denied"):
+                raise ValueError("Grounding scope mismatch")
+        for r in c["relevant"]:
+            d=data["documents"][r["document"]]
+            if d["split"]!=c["split"] or d["visibility"]!="organization" or r["version"]!=d["version"] or r["locator"]!="Text block 1" or r["contains"] not in d["text"].split("\n\n")[0]:
+                raise ValueError("Grounding reference mismatch")
+        if (c["kind"] in {"answer","conflict"})!=bool(c["facts"]):
+            raise ValueError("Missing or unexpected fact rubric")
+        for f in c["facts"]:
+            if not 0<=f["reference"]<len(c["relevant"]) or not f["groups"] or any(not g or not all(isinstance(p,str) and p.strip() for p in g) for g in f["groups"]):
+                raise ValueError("Invalid fact rubric")
 
 if __name__=="__main__":
     for meta,_ in load_registry().values():
