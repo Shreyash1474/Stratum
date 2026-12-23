@@ -1,5 +1,26 @@
 # Stratum Project State
 
+## Batch 4A verified checkpoint — 2026-12-24
+
+Evaluation registry and execution foundation passed live acceptance.
+
+- 162 registered synthetic benchmark cases across three datasets.
+- 77 additional source-checked cases.
+- Five evaluation framework tests passed.
+- Six live case executions passed across two configurations.
+- PostgreSQL migration 0013_evaluation_registry verified.
+- Persistent pause, resume and experiment comparison verified.
+- Source recovery, authorization denial and tool routing verified.
+- No hosted generation requests used.
+- No held-out model selection performed.
+
+Public benchmark integration, LLM-assisted evaluation generation,
+specialized adapters and comprehensive metrics remain pending.
+
+Next checkpoint: Batch 4B — advanced RAG evaluation metrics.
+
+
+
 
 ## Batch 3 verified completion — 2026-12-21
 

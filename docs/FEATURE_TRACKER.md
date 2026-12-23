@@ -85,3 +85,19 @@ See BATCH2_COMPLETION.md for acceptance results.
 
 See BATCH3_COMPLETION.md for actual results and limitations.
 Batch 4 awaits approval.
+
+## Batch 4 — Evaluation, Hardening and Optimization
+
+| Group | Status |
+|---|---|
+| 4A Evaluation registry and execution foundation | Live acceptance passed |
+| 4B Advanced RAG evaluation metrics | Pending |
+| 4C Agent, business intelligence and ML evaluation | Pending |
+| 4D Observability and tracing | Pending |
+| 4E Security hardening and adversarial evaluation | Pending |
+| 4F Performance optimization | Pending |
+| 4G Model benchmarking and optimization | Pending |
+| 4H Dashboards and consolidated acceptance | Pending |
+
+4A limitations: synthetic labels, limited live smoke cohort,
+public benchmark and LLM-assisted generation pending.

@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "datasets": [
+    {
+      "id": "meridian-sample-v1",
+      "name": "meridian-sample-v1",
+      "version": 1,
+      "category": "retrieval",
+      "description": "Fictional Meridian benchmark; historical split preserved",
+      "created_at": "2026-12-21",
+      "path": "questions.json",
+      "collection": "Meridian Dynamics Group fictional fixtures",
+      "source_versions": "See case source references; supplemental documents v1",
+      "schema_version": 1,
+      "designation": "synthetic",
+      "review_status": "historical_reviewed_labels",
+      "count": 49,
+      "splits": {
+        "development": 7,
+        "held_out": 42
+      },
+      "sha256": "d07e986bc084d0d70db130f636f48d2236ab1dddc81c3641c86f61f13fff6a05",
+      "adapter": "legacy_retrieval",
+      "limitations": "Synthetic only; historical labels retain their original schema and source versions; no real-world accuracy inference."
+    },
+    {
+      "id": "meridian-advanced-v1",
+      "name": "meridian-advanced-v1",
+      "version": 1,
+      "category": "advanced_rag",
+      "description": "Fictional Meridian benchmark; historical split preserved",
+      "created_at": "2026-12-21",
+      "path": "advanced_questions.json",
+      "collection": "Meridian Dynamics Group fictional fixtures",
+      "source_versions": "See case source references; supplemental documents v1",
+      "schema_version": 1,
+      "designation": "synthetic",
+      "review_status": "historical_reviewed_labels",
+      "count": 36,
+      "splits": {
+        "development": 9,
+        "held_out": 27
+      },
+      "sha256": "665686a689a06ca1adf4036b18227145dfb691b09a08bfce8ecb92f5f399ed11",
+      "adapter": "advanced",
+      "limitations": "Synthetic only; historical labels retain their original schema and source versions; no real-world accuracy inference."
+    },
+    {
+      "id": "meridian-enterprise-v1",
+      "name": "meridian-enterprise-v1",
+      "version": 1,
+      "category": "enterprise",
+      "description": "Supplemental source-checked operational facts and routing/ACL probes",
+      "created_at": "2026-12-24",
+      "path": "enterprise_v1.json",
+      "collection": "Meridian Dynamics Group fictional fixtures",
+      "source_versions": "See case source references; supplemental documents v1",
+      "schema_version": 1,
+      "designation": "synthetic",
+      "review_status": "source_checked_synthetic_not_independent_human_review",
+      "count": 77,
+      "splits": {
+        "development": 25,
+        "held_out": 27,
+        "validation": 25
+      },
+      "sha256": "8430d99dee307584b74224d18dea14cdca34d4ed310096582e18bb0f4b922ef6",
+      "adapter": "enterprise",
+      "limitations": "Synthetic only; historical labels retain their original schema and source versions; no real-world accuracy inference."
+    }
+  ]
+}
