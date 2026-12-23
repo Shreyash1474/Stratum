@@ -91,7 +91,10 @@ Batch 4 awaits approval.
 | Group | Status |
 |---|---|
 | 4A Evaluation registry and execution foundation | Live acceptance passed |
-| 4B Advanced RAG evaluation metrics | Pending |
+| 4B.1 Retrieval metrics and paired experiments | Verified |
+| 4B.2 Chunking and embedding optimization | Pending |
+| 4B.3 Faithfulness, hallucination and citations | Pending |
+| 4B.4 RAGAS, judge and prompt evaluation | Pending |
 | 4C Agent, business intelligence and ML evaluation | Pending |
 | 4D Observability and tracing | Pending |
 | 4E Security hardening and adversarial evaluation | Pending |

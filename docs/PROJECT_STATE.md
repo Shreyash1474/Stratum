@@ -1,5 +1,33 @@
 # Stratum Project State
 
+## Batch 4B.1 verified checkpoint — 2026-12-24
+
+Paired live retrieval evaluation passed acceptance.
+
+- Seven focused evaluation tests passed.
+- Eleven retrieval configurations evaluated.
+- 82 live executions: 72 passed, 10 diagnostic, zero failures or errors.
+- All ten unauthorized-access checks passed.
+- Recall@5 of 1.0 across all measured configurations.
+- Persistent per-profile results and paired comparisons verified.
+- No hosted generation calls or held-out tuning.
+
+Measured P95 wall latency:
+- Lexical: 115.8 ms.
+- Dense: 112.5 ms.
+- Hybrid: 142.7 ms.
+- Hybrid with reranking: 220.2 ms.
+- Multi-query: 1701.7 ms.
+- Adaptive: 424.9 ms.
+- Corrective: 433.2 ms.
+
+Small synthetic development cohort; no production configuration
+selected or changed. Larger-corpus evaluation remains necessary.
+
+Next: Batch 4B.2 — chunking and embedding optimization.
+
+
+
 ## Batch 4A verified checkpoint — 2026-12-24
 
 Evaluation registry and execution foundation passed live acceptance.
