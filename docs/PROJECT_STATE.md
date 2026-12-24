@@ -1,5 +1,40 @@
 # Stratum Project State
 
+
+## Batch 5X.2 checkpoint — 2026-12-24
+
+Frontend signature-interface workstream checkpoint.
+
+- Batch 5A: verified enterprise frontend shell.
+- Batch 5B.1: command center and document workspace.
+- Batch 5X.1: Obsidian/Copper signature interface
+  and interactive knowledge index atlas.
+- Batch 5X.2: interactive retrieval intelligence canvas.
+- Frontend production build and TypeScript passed.
+- Local browser fixture and regression tests passed.
+- WSL HTTP 200 and TypeScript passed.
+- Live retrieval canvas and passage inspection observed.
+- Actual retrieval evidence and ranking stages visualized.
+- No hosted generation requests required.
+
+The Intelligence Canvas represents completed retrieval
+snapshots, not live backend stage streaming.
+
+Remaining work:
+- Continue the signature interface from Batch 5X.3.
+- Improve canvas navigation and visual presentation.
+- Complete deferred Batch 5B.2 document functionality.
+- Complete remaining Batch 5 frontend work.
+
+Batch 4 remains incomplete at 4B.4B:
+16/20 RAGAS metrics completed.
+Resume G008 and then Groups 4C through 4H
+when returning to the evaluation workstream.
+
+Batch 6 deployment has not started.
+No production readiness claim.
+
+
 ## Batch 5 parallel frontend workstream — 2026-12-24
 
 Group 5A shell and design foundation prepared against verified remote

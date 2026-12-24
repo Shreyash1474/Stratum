@@ -172,3 +172,23 @@ See BATCH4_SEMANTIC_JUDGE.md for measured results and limitations.
 
 Batch 4 remains open at 4B.4B partial (16/20 metrics); do not
 mark completed. See BATCH5_FRONTEND_SHELL.md.
+
+
+## Batch 5X — Signature Interface
+
+| Feature | Status |
+|---|---|
+| 5B.1 Command center and document workspace | Build and visual acceptance |
+| 5X.1 Obsidian/Copper theme | Build and visual acceptance |
+| Interactive knowledge index atlas | Implemented and visually accepted |
+| 5X.2 Intelligence Canvas | Live retrieval observed |
+| BM25 and dense candidate visualization | Implemented |
+| Rank fusion and cross-encoder tracing | Implemented |
+| Interactive passage inspection | Live verified |
+| Path isolation and compact mode | Browser fixture verified |
+| Ranking list fallback | Browser fixture verified |
+| Live backend stage streaming | Not implemented |
+| 5X.3 Signature interface continuation | Next |
+| Remaining Batch 5 acceptance | Pending |
+
+Batch 4 evaluation remains incomplete.

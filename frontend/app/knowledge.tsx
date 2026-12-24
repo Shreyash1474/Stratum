@@ -2,6 +2,8 @@
 import {api,apiFetch} from "./ui/api";
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {ReportExports} from "./reports";
+import {RetrievalCanvas,type Trace} from "./ui/retrieval-canvas";
+import {Icon} from "./ui/icons";
 
 type Source={locator:string};
 type Provenance={sources:Source[]};
@@ -10,8 +12,6 @@ type Citation={citation_id:string;document_id:string;number:number;document_titl
 type Response={query_analysis?:{intent:string;strategy:string;standalone_query:string;clarification_required:boolean};advanced_retrieval?:{workflow:string;branch_count:number;correction_count:number;coverage_status:string;covered_groups:number;total_groups:number;linked_hops:number};status:string;answer:string;citations:Citation[];evidence_supplied:Passage[];provider:string;model:string;usage:{input_tokens?:number;output_tokens?:number;total_tokens?:number};timings_ms:Record<string,number>;limitations:string[];follow_up_questions:string[];conversation_id?:string;turn_id?:string};
 type Turn={id:string;question?:string;response?:Response;redacted?:boolean};
 type Conversation={id:string;title:string};
-type Model={model:string;revision?:string;dimension?:number};
-type Trace={model:Model|null;reranker:Model|null;effective_mode:string;results:Passage[];lexical_results:Passage[];dense_results:Passage[];reranked_results:Passage[];evidence:Passage[];context_tokens:number;context_budget:number;timings_ms:Record<string,number>;context_omissions:unknown[]};
 type Settings={provider:string;model:string;external:boolean;external_policy:boolean;configured:boolean};
 const modes=[["lexical","BM25"],["dense","Semantic"],["hybrid","Hybrid · RRF"],["hybrid_rerank","Hybrid + reranker"]];
 const departments=["General","Finance","HR","Legal","Procurement","Operations","Cybersecurity","Executive"];
@@ -41,26 +41,30 @@ function PassageCard({p,kind}:{p:Passage;kind:string}){
 }
 export function SearchStudio(){
  const [q,setQ]=useState(""),[dept,setDept]=useState(""),[format,setFormat]=useState(""),[mode,setMode]=useState("hybrid_rerank"),[k,setK]=useState(5);
- const [trace,setTrace]=useState<Trace|null>(null),[tab,setTab]=useState("rerank"),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ const [trace,setTrace]=useState<Trace|null>(null),[tab,setTab]=useState("rerank"),[busy,setBusy]=useState(false),[error,setError]=useState(""),[display,setDisplay]=useState<"canvas"|"list">("canvas");
+ const [runQuery,setRunQuery]=useState(""),[wallMs,setWallMs]=useState<number|null>(null),[runId,setRunId]=useState(0);
  const abort=useRef<AbortController|null>(null);
  useEffect(()=>()=>abort.current?.abort(),[]);
- async function run(e:FormEvent){e.preventDefault();const ctrl=new AbortController();abort.current=ctrl;setTrace(null);setBusy(true);setError("");
- try{const r=await req<Trace>("/search/context",{...json({query:q,mode,top_k:k,candidate_k:20,rerank_k:16,...(dept?{department:dept}:{}),...(format?{document_type:format}:{})}),signal:ctrl.signal});
- if(!ctrl.signal.aborted){setTrace(r);setTab(mode==="lexical"?"lexical":mode==="dense"?"dense":mode==="hybrid"?"fusion":"rerank");}
- }catch(e){if(!ctrl.signal.aborted)setError(e instanceof Error?e.message:"Search failed");}finally{if(!ctrl.signal.aborted)setBusy(false);}}
+ async function run(e:FormEvent){
+  e.preventDefault();if(busy||!q.trim())return;const ctrl=new AbortController();abort.current?.abort();abort.current=ctrl;setTrace(null);setBusy(true);setError("");setRunQuery(q.trim());setWallMs(null);const started=performance.now();
+  try{const r=await req<Trace>("/search/context",{...json({query:q.trim(),mode,top_k:k,candidate_k:20,rerank_k:16,...(dept?{department:dept}:{}),...(format?{document_type:format}:{})}),signal:ctrl.signal});
+   if(!ctrl.signal.aborted){setTrace(r);setWallMs(performance.now()-started);setTab(r.effective_mode==="lexical"?"lexical":r.effective_mode==="dense"?"dense":r.effective_mode==="hybrid"?"fusion":"rerank");setRunId(v=>v+1);}
+  }catch(e){if(!ctrl.signal.aborted)setError(e instanceof Error?e.message:"Search failed");}finally{if(!ctrl.signal.aborted)setBusy(false);}
+ }
+ function cancel(){abort.current?.abort();setBusy(false);setTrace(null);setError("Stopped waiting for retrieval. The server may still finish the request.");}
  const tabs=trace?[
  ["lexical","BM25",trace.lexical_results],["dense","Semantic",trace.dense_results],["fusion",trace.effective_mode.startsWith("hybrid")?"RRF":"Retrieval",trace.results],["rerank","Reranked",trace.effective_mode==="hybrid_rerank"?trace.reranked_results:[]],["evidence","Evidence",trace.evidence]
  ] as const:[];
- return <section className="rag-view"><div className="intro"><div><h1>Retrieval studio</h1><p className="muted">Inspect ranking and source selection using your authorized documents.</p></div></div>
- <form className="panel rag-search" onSubmit={run}><label>Business question<input required maxLength={1000} value={q} onChange={e=>setQ(e.target.value)} placeholder="How much revenue was recorded in Q3?"/></label>
- <div className="rag-filters"><label>Department<select value={dept} onChange={e=>setDept(e.target.value)}><option value="">All departments</option>{departments.map(d=><option key={d}>{d}</option>)}</select></label><label>Format<select value={format} onChange={e=>setFormat(e.target.value)}><option value="">All formats</option>{formats.map(f=><option key={f}>{f}</option>)}</select></label><label>Strategy<select value={mode} onChange={e=>setMode(e.target.value)}>{modes.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label><label>Top K<select value={k} onChange={e=>setK(Number(e.target.value))}>{[1,3,5,10].map(v=><option key={v}>{v}</option>)}</select></label></div>
- <button disabled={busy||!q.trim()}>{busy?"Retrieving…":"Run retrieval"}</button></form>
+ return <section className="intelligence-canvas"><header className="canvas-heading"><div><h1>Intelligence canvas</h1><p className="muted">Investigate how your knowledge is retrieved, ranked and selected as evidence.</p></div><span className="canvas-scope"><span className="trace-dot"/> Authorized retrieval · no generation</span></header>
+ <form className="canvas-command" onSubmit={run}><label className="canvas-query-label">Investigation query</label><div className="canvas-query-line"><Icon name="search" size={24}/><input aria-label="Business question" required maxLength={1000} value={q} disabled={busy} onChange={e=>setQ(e.target.value)} placeholder="Which supplier contracts require security audits?"/><button disabled={busy||!q.trim()}>{busy?"Retrieving…":"Run investigation"} <Icon name="arrow" size={16}/></button>{busy&&<button type="button" className="secondary" onClick={cancel}>Stop waiting</button>}</div>
+ <div className="canvas-config"><label>Strategy<select disabled={busy} value={mode} onChange={e=>setMode(e.target.value)}>{modes.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label><label>Department<select disabled={busy} value={dept} onChange={e=>setDept(e.target.value)}><option value="">All departments</option>{departments.map(d=><option key={d}>{d}</option>)}</select></label><label>Format<select disabled={busy} value={format} onChange={e=>setFormat(e.target.value)}><option value="">All formats</option>{formats.map(f=><option key={f}>{f}</option>)}</select></label><label>Top K<select disabled={busy} value={k} onChange={e=>setK(Number(e.target.value))}>{[1,3,5,10].map(v=><option key={v}>{v}</option>)}</select></label></div></form>
  {error&&<p role="alert" className="error">{error}</p>}
- {trace&&<><div className="panel rag-metrics"><h2>Execution trace</h2><Timing values={trace.timings_ms}/><p className="muted">Embedding: {trace.model?.model??"Not used"} {trace.model?.revision&&" · "+trace.model.revision.slice(0,12)} · Reranker: {trace.reranker?.model??"Not used"}</p><small>Evidence budget: {trace.context_tokens} / {trace.context_budget} tokens · {trace.context_omissions.length} omissions</small></div>
- <div className="panel"><nav className="rag-tabs" aria-label="Ranking stages">{tabs.map(([v,l,items])=><button type="button" key={v} className={tab===v?"rag-tab active":"rag-tab"} onClick={()=>setTab(v)}>{l} <small>{items.length}</small></button>)}</nav>
- <p className="muted">Scores belong to their respective ranking methods, not answer confidence. Candidate lists can exceed top K before context selection.</p>
- {tabs.find(x=>x[0]===tab)?.[2].length===0&&<p className="muted">No results for this stage. Select a compatible strategy or broaden filters.</p>}
- {tabs.find(x=>x[0]===tab)?.[2].map(p=><PassageCard key={p.chunk_id} p={p} kind={tab}/> )}</div></>}
+ {!trace&&<div className="canvas-idle"><div className="canvas-idle-inner"><div className="idle-orbit"><div className="idle-ring outer"/><div className="idle-ring inner"/><div className="idle-core"><Icon name="models" size={35}/></div><div className="idle-label north"><Icon name="documents"/> Lexical</div><div className="idle-label west"><Icon name="search"/> Semantic</div><div className="idle-label east"><Icon name="workflows"/> Rank fusion</div><div className="idle-label south"><Icon name="contracts"/> Evidence</div></div>
+ <h2>{busy?"Retrieval request in progress":"Begin an investigation"}</h2><p>{busy?"Waiting for the authenticated retrieval endpoint. Stages and scores appear only when results arrive.":"Enter a question to map its candidate flow and inspect source passages."}</p>{busy&&<div role="status" className="canvas-wait"><span className="indeterminate"/> Awaiting retrieval trace</div>}<small>Architecture illustration · not live execution data</small></div></div>}
+ {trace&&<><div className="canvas-viewbar"><span>Execution result</span><div className="view-switch" aria-label="Retrieval result view"><button type="button" aria-pressed={display==="canvas"} className={display==="canvas"?"active":"secondary"} onClick={()=>setDisplay("canvas")}><Icon name="workflows" size={16}/> Canvas</button><button type="button" aria-pressed={display==="list"} className={display==="list"?"active":"secondary"} onClick={()=>setDisplay("list")}><Icon name="documents" size={16}/> Ranking list</button></div></div>
+ {display==="canvas"?<RetrievalCanvas key={runId} trace={trace} question={runQuery} wallMs={wallMs}/>:<><div className="panel rag-metrics"><h2>Execution trace</h2><Timing values={trace.timings_ms}/><p className="muted">Embedding: {trace.model?.model??"Not used"} {trace.model?.revision&&" · "+trace.model.revision.slice(0,12)} · Reranker: {trace.reranker?.model??"Not used"}</p><small>Evidence budget: {trace.context_tokens} / {trace.context_budget} tokens · {trace.context_omissions.length} omissions</small></div>
+ <div className="panel"><nav className="rag-tabs" aria-label="Ranking stages">{tabs.map(([v,l,items])=><button type="button" key={v} className={tab===v?"rag-tab active":"rag-tab"} onClick={()=>setTab(v)}>{l} <small>{items.length}</small></button>)}</nav><p className="muted">Scores belong to their respective ranking methods, not answer confidence. Candidate lists can exceed top K before context selection.</p>
+ {tabs.find(x=>x[0]===tab)?.[2].length===0&&<p className="muted">No results for this stage. Select a compatible strategy or broaden filters.</p>}{tabs.find(x=>x[0]===tab)?.[2].map(p=><PassageCard key={p.chunk_id} p={p} kind={tab}/>)}</div></>}</>}
  </section>;
 }
 
