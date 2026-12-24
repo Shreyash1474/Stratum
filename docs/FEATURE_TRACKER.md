@@ -121,3 +121,23 @@ public benchmark and LLM-assisted generation pending.
 See BATCH4_GROUNDING_EVALUATION.md for measured
 results and limitations. This checkpoint supersedes
 previous pending 4B.3 statuses.
+
+
+## Batch 4B.4A — Semantic Judge Evaluation
+
+| Feature | Status |
+|---|---|
+| Structured semantic judge | Verified |
+| Claim-level support evaluation | Verified |
+| Contradiction and unsupported claim controls | Verified |
+| Versioned prompt catalog | Verified |
+| Paired prompt comparison | Verified |
+| Judge repeatability measurement | Verified |
+| Context-order sensitivity measurement | Verified |
+| Token and request accounting | Verified |
+| Abstention-specific judging | Verified |
+| Persistent targeted recovery | Verified |
+| Independent human calibration | Deferred |
+| Genuine RAGAS integration | Next |
+
+See BATCH4_SEMANTIC_JUDGE.md for measured results and limitations.

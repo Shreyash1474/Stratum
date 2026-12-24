@@ -1,6 +1,28 @@
 # Stratum Project State
 
 
+## Batch 4B.4A verified checkpoint — 2026-12-24
+
+Controlled semantic judge and prompt evaluation verified.
+
+- Six semantic evaluation categories.
+- Five archived synthetic development cases.
+- Two versioned judge variants.
+- Eleven frozen prompt catalog entries.
+- Claim-level support and contradiction evaluation.
+- Repeatability and context-order sensitivity measurements.
+- Both deliberately incorrect controls correctly identified.
+- Ten focused tests passed.
+- Fourteen operations verified across initial and recovery runs.
+- Sixteen hosted requests in total.
+- Original errors and separate recovery preserved.
+- Same-model judging limitation documented.
+
+Next: Batch 4B.4B — genuine RAGAS evaluation using an isolated,
+pinned and inspected package environment.
+
+
+
 ## Batch 4B.3 verified checkpoint — 2026-12-24
 
 - 188 registered synthetic benchmark cases.

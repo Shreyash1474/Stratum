@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "prompts": [
+    {
+      "prompt_id": "query-planning",
+      "version": "source-063f1384a8ff",
+      "purpose": "classification, rewriting and decomposition",
+      "template_sha256": "063f1384a8ffe007044d4c66bdcdeb26658bab800e6b245f9f8e87397751c57e",
+      "output_schema_source_sha256": "7d38517565c4455e02b5a1f1e0e137d3a7b7883d732bdbf9efbb49e682284010",
+      "source_module_sha256": "9428af116c8c48a21b03164e6da40027bbbebe5ef94df9f566fc767b96effa57",
+      "source_file": "backend/app/query_intelligence.py",
+      "input_contract": "query and prior user questions",
+      "status": "conditional",
+      "model_configuration": "runtime provider config; exact model recorded in evaluation run",
+      "cataloged_at": "2026-12-24"
+    },
+    {
+      "prompt_id": "grounded-generation",
+      "version": "enterprise-grounded-v2",
+      "purpose": "legacy quote-based grounded answer",
+      "template_sha256": "b626c9401496732b18b612fbebd8d441d1144ac2f5c5a88b9b0fac2b7dc329b4",
+      "output_schema_source_sha256": "e2fc8cc52ab340544a87a41d9810dc3b085694fb4fa5d5e0d6ff6cc314ace98f",
+      "source_module_sha256": "6e7006aac7a61fbbe6d40801e136f976a41e5ba76aae68a7a9229bd790cc0249",
+      "source_file": "backend/app/grounding.py",
+      "input_contract": "question and authorized evidence",
+      "status": "provider-dependent",
+      "model_configuration": "runtime provider config; exact model recorded in evaluation run",
+      "cataloged_at": "2026-12-24"
+    },
+    {
+      "prompt_id": "excerpt-generation",
+      "version": "enterprise-grounded-excerpt-v1",
+      "purpose": "server-owned citation IDs",
+      "template_sha256": "02459f071342aa79743667d8ec5712ccdac4ba034c1be61f5bdc2f2bd3f5a91f",
+      "output_schema_source_sha256": "0ff4709592284da07eec0966de45e64f1c33bfaca82e59f7c4ee123d3b19887d",
+      "source_module_sha256": "ea2c4e0954575fd3f623373863693f177c648eccecbf9080798a532228802ded",
+      "source_file": "backend/app/excerpt_grounding.py",
+      "input_contract": "question and authorized excerpts",
+      "status": "provider-dependent",
+      "model_configuration": "runtime provider config; exact model recorded in evaluation run",
+      "cataloged_at": "2026-12-24"
+    },
+    {
+      "prompt_id": "evidence-assessment",
+      "version": "source-5c35ae2b352d",
+      "purpose": "advisory evidence coverage",
+      "template_sha256": "5c35ae2b352d3ead3c0ef1bcbc70e42c734665f96cc6c8fe1aea0a0d1bb98823",
+      "output_schema_source_sha256": "e454bcd8016f5be8a2483f4735183fb96a8868be194a971cdc9b908c23930ed0",
+      "source_module_sha256": "5bd700b366f0a67e18e2bf20f7a6802859765619a3c09fe795c8f47c0e0fc9e2",
+      "source_file": "backend/app/advanced_retrieval.py",
+      "input_contract": "query and authorized excerpts",
+      "status": "opt-in",
+      "model_configuration": "runtime provider config; exact model recorded in evaluation run",
+      "cataloged_at": "2026-12-24"
+    },
+    {
+      "prompt_id": "hyde",
+      "version": "source-d4c0e819a123",
+      "purpose": "hypothetical retrieval passage",
+      "template_sha256": "d4c0e819a123ad7e445fb57eac5c20a7146af308d3d15def171143fb6abdfab7",
+      "output_schema_source_sha256": "01ed554e4fa473496a2688640a42bc2cb7609a4969f8d4f055de9250877c4e73",
+      "source_module_sha256": "5bd700b366f0a67e18e2bf20f7a6802859765619a3c09fe795c8f47c0e0fc9e2",
+      "source_file": "backend/app/advanced_retrieval.py",
+      "input_contract": "query",
+      "status": "opt-in",
+      "model_configuration": "runtime provider config; exact model recorded in evaluation run",
+      "cataloged_at": "2026-12-24"
+    },
+    {
+      "prompt_id": "tool-selection",
+      "version": "source-0871774239bd",
+      "purpose": "read-only tool proposal",
+      "template_sha256": "0871774239bda81e021ca76225acbfca177688e167d8c4e917209d565ebbd954",
+      "output_schema_source_sha256": "6f3393044cdd26c3a20d335c2a5ed7b93e7c8c28cd4052b3d38b1b3e57e1afc5",
+      "source_module_sha256": "bdf9f601d5b377c5933bfe92ee716de696272bea1bfe36178c3374bf13d13cf1",
+      "source_file": "backend/app/agent_planner.py",
+      "input_contract": "request and available tools",
+      "status": "opt-in",
+      "model_configuration": "runtime provider config; exact model recorded in evaluation run",
+      "cataloged_at": "2026-12-24"
+    },
+    {
+      "prompt_id": "clause-selection",
+      "version": "clause-candidate-v1",
+      "purpose": "contract extraction and policy comparison candidate selection",
+      "template_sha256": "3610dee63265804b3482e265ffc248d749a8d8e53dc5687b99b73ea4ed9af842",
+      "output_schema_source_sha256": "2aca2b0dfbec06343757be436ff2af458a74ad78152dd61b9f554c6397266a08",
+      "source_module_sha256": "4f15c74ff4ce09bbc7dad5c6421d1eb6e939c4884d1a7d672b1869f75058e0ea",
+      "source_file": "backend/app/contract_intelligence.py",
+      "input_contract": "candidate source lines",
+      "status": "opt-in",
+      "model_configuration": "runtime provider config; exact model recorded in evaluation run",
+      "cataloged_at": "2026-12-24"
+    },
+    {
+      "prompt_id": "semantic-judge",
+      "version": "judge-v1",
+      "purpose": "structured claim and answer judging",
+      "template_sha256": "859fcd1382aafb55adfdba1b279d4813d919af34133b031c31425c745ca3b3f4",
+      "output_schema_source_sha256": "f1bde5669ddef0d1764c5b66a81e446d06bb379c9d0b206fdb77e4300751ac0d",
+      "source_module_sha256": "ff6777f36f5b3b941805452eca399798fea2d158d31e1029d971683974503488",
+      "source_file": "backend/app/semantic_judge.py",
+      "input_contract": "archived synthetic question, answer, context, reference facts and citations",
+      "status": "evaluation-only",
+      "model_configuration": "runtime explicit judge model or configured generation model",
+      "cataloged_at": "2026-12-24"
+    },
+    {
+      "prompt_id": "semantic-judge",
+      "version": "judge-v2",
+      "purpose": "structured claim and answer judging",
+      "template_sha256": "e16ba0205ca2a7921a835e586b2a6b6fd309be365740c13b66674dca91859f25",
+      "output_schema_source_sha256": "f1bde5669ddef0d1764c5b66a81e446d06bb379c9d0b206fdb77e4300751ac0d",
+      "source_module_sha256": "ff6777f36f5b3b941805452eca399798fea2d158d31e1029d971683974503488",
+      "source_file": "backend/app/semantic_judge.py",
+      "input_contract": "archived synthetic question, answer, context, reference facts and citations",
+      "status": "evaluation-only",
+      "model_configuration": "runtime explicit judge model or configured generation model",
+      "cataloged_at": "2026-12-24"
+    }
+  ],
+  "limitations": "Source checksums include dynamic schema and module revision, not a claim of immutable production routing. Historical prompts remain in Git; judge variants selected only for evaluation."
+}
