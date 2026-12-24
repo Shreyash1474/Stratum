@@ -1,6 +1,17 @@
 # Stratum Project State
 
 
+## Batch 4B.4B partial checkpoint — 2026-12-24
+
+Genuine RAGAS integration, privacy-safe evaluation and rate-limit
+recovery verified. Sixteen of twenty planned metric evaluations
+completed. Four G008 metrics remain pending provider capacity.
+
+See docs/BATCH4_RAGAS.md for measured scores, evaluator disagreement,
+limitations and recovery provenance.
+
+
+
 ## Batch 4B.4A verified checkpoint — 2026-12-24
 
 Controlled semantic judge and prompt evaluation verified.

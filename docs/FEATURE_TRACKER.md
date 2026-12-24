@@ -141,3 +141,17 @@ previous pending 4B.3 statuses.
 | Genuine RAGAS integration | Next |
 
 See BATCH4_SEMANTIC_JUDGE.md for measured results and limitations.
+
+
+## Batch 4B.4B — RAGAS Evaluation
+
+| Feature | Status |
+|---|---|
+| Genuine RAGAS metric integration | Verified |
+| Isolated evaluation environment | Verified |
+| Local embedding adapter | Verified |
+| Privacy-safe LLM adapter | Verified |
+| Rate-limit pause and recovery | Verified |
+| Evaluator disagreement analysis | Documented |
+| Consolidated benchmark | Partial: 16/20 metrics |
+| Remaining G008 evaluation | Pending provider capacity |
