@@ -64,6 +64,17 @@ export function RetrievalCanvas({trace,question,wallMs}:{trace:Trace;question:st
   const themeObserver=new MutationObserver(schedule);themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
   schedule();return()=>{cancelAnimationFrame(frame);observer.disconnect();themeObserver.disconnect()};
  },[edges,selectedKey,visibleLanes,compact]);
+ function reveal(el:HTMLElement|null|undefined){
+  const scroller=board.current?.parentElement;if(!scroller||!el)return;
+  const s=scroller.getBoundingClientRect(),t=el.getBoundingClientRect();
+  scroller.scrollTo({top:scroller.scrollTop+t.top-s.top-12,left:Math.max(0,scroller.scrollLeft+t.left-s.left-12),behavior:"auto"});
+ }
+ function jumpToStage(stage:Stage){reveal(board.current?.querySelector<HTMLElement>(".lane-"+stage))}
+ function jumpToRank(stage:Stage,key:string){
+  setSelection({stage,key});
+  const el=Array.from(board.current?.querySelectorAll<HTMLElement>("[data-flow-stage][data-flow-key]")??[]).find(n=>n.dataset.flowStage===stage&&n.dataset.flowKey===key);
+  reveal(el);
+ }
  function lane(l:Lane){
   return <section className={"flow-lane lane-"+l.id} key={l.id}>
    <header><div className="flow-lane-title"><span className={"flow-stage-dot "+(l.enabled?"active":"")}/><strong>{l.title}</strong><span className="flow-stage-count">{l.items.length}</span></div><small>{l.enabled?ms(l.timing)+" · "+l.scoreLabel:"Not used in this strategy"}</small></header>
@@ -71,7 +82,7 @@ export function RetrievalCanvas({trace,question,wallMs}:{trace:Trace;question:st
     const original=lanes.find(x=>x.id===l.id)!.items.findIndex(x=>identity(x)===identity(p));
     const key=identity(p),active=key===selectedKey,rank=rankedValue(p,l.id,original<0?i:original);
     return <button className={"flow-node "+(active?"linked ":"")+(active&&selection?.stage===l.id?"inspected ":"")+(l.id==="evidence"?"evidence-node":"")} key={key} data-flow-stage={l.id} data-flow-key={key} title={p.title+" · "+p.provenance.sources.map(s=>s.locator).join(" · ")} aria-label={l.title+" rank "+rank+": "+p.title} aria-pressed={active&&selection?.stage===l.id} onClick={()=>setSelection({stage:l.id,key})}>
-     <span className="flow-node-rank">{l.id==="evidence"?"E":"#"}{String(rank).padStart(2,"0")}</span><span className="flow-node-body"><strong>{p.title}</strong><small>{stageScore(p,l.id)} · v{p.version}</small></span><span className="flow-port"/>
+     <span className="flow-node-rank">{l.id==="evidence"?"E":"#"}{String(rank).padStart(2,"0")}</span><span className="flow-node-body"><strong>{p.title}</strong><small>{stageScore(p,l.id)} · v{p.version}</small><small className="flow-locator">{p.provenance.sources.map(s=>s.locator).join(" · ")||"No locator"}</small></span><span className="flow-port"/>
     </button>
    })}
   </section>
@@ -81,7 +92,7 @@ export function RetrievalCanvas({trace,question,wallMs}:{trace:Trace;question:st
   <div className="canvas-execution-heading"><div><span className="trace-dot"/> <strong>Retrieval completed</strong><small>{question}</small></div><div className="canvas-execution-metrics"><div><small>Backend total</small><strong>{ms(trace.timings_ms.total)}</strong></div><div><small>Browser request</small><strong>{ms(wallMs??undefined)}</strong></div><div><small>Evidence tokens</small><strong>{trace.context_tokens} / {trace.context_budget}</strong></div></div></div>
   <div className="canvas-workspace">
    <div className="canvas-graph-panel">
-    <div className="graph-toolbar"><div><h2>Candidate flow</h2><small>Matching chunk identity across actual ranking stages.</small></div><div className="graph-controls"><button type="button" className={focused?"selected-control":"secondary"} disabled={!selectedKey} aria-pressed={focused} onClick={()=>setFocused(v=>!v)}>{focused?"Show all candidates":"Isolate path"}</button><button type="button" className="secondary" aria-pressed={compact} onClick={()=>setCompact(v=>!v)}>{compact?"Expand nodes":"Compact nodes"}</button></div></div>
+    <div className="graph-toolbar"><div><h2>Candidate flow</h2><small>Matching chunk identity across actual ranking stages.</small></div><div className="graph-controls"><select aria-label="Jump to stage" value="" onChange={e=>{if(e.target.value)jumpToStage(e.target.value as Stage)}}><option value="">Jump to stage</option>{lanes.map(l=><option key={l.id} value={l.id}>{l.title}</option>)}</select><button type="button" className={focused?"selected-control":"secondary"} disabled={!selectedKey} aria-pressed={focused} onClick={()=>setFocused(v=>!v)}>{focused?"Show all candidates":"Isolate path"}</button><button type="button" className="secondary" aria-pressed={compact} onClick={()=>setCompact(v=>!v)}>{compact?"Expand nodes":"Compact nodes"}</button></div></div>
     <div className="graph-scroll" tabIndex={0} aria-label="Scrollable ranking graph">
      <div className={"flow-board "+(compact?"compact":"")} ref={board}><canvas ref={canvas} className="flow-connections" aria-hidden="true"/><div className="flow-branch">{lane(visibleLanes[0])}{lane(visibleLanes[1])}</div>{lane(visibleLanes[2])}{lane(visibleLanes[3])}{lane(visibleLanes[4])}</div>
     </div>
@@ -89,7 +100,7 @@ export function RetrievalCanvas({trace,question,wallMs}:{trace:Trace;question:st
    </div>
    <aside className="canvas-evidence" aria-label="Passage inspector"><header><Icon name="search" size={17}/><h2>Passage inspector</h2></header>
     {selected&&selectedLane?<><small className="inspector-kicker">{selectedLane.title} · {selected.format??"document"} · v{selected.version}</small><h3>{selected.title}</h3><small>{selected.provenance.sources.map(s=>s.locator).join(" · ")||"No reported source locator"}</small>
-    <div className="rank-history">{selectedRanks.map(r=><button type="button" key={r.id} className={selection?.stage===r.id?"active":"secondary"} onClick={()=>setSelection({stage:r.id,key:selectedKey!})}><small>{pathLabel(r.id)}</small><strong>{r.id==="evidence"?"E":"#"}{r.rank}</strong></button>)}</div>
+    <div className="rank-history">{selectedRanks.map(r=><button type="button" key={r.id} className={selection?.stage===r.id?"active":"secondary"} onClick={()=>jumpToRank(r.id,selectedKey!)}><small>{pathLabel(r.id)}</small><strong>{r.id==="evidence"?"E":"#"}{r.rank}</strong></button>)}</div>
     <div className="passage-stat"><span>{selectedLane.scoreLabel}</span><strong>{stageScore(selected,selectedLane.id)}</strong></div>
     {selectedLane.id==="rerank"&&selected.retrieval_rank!=null&&selected.reranking_rank!=null&&<div className="passage-stat"><span>Rank change</span><strong>{selected.retrieval_rank} → {selected.reranking_rank}</strong></div>}
     <div className="passage-stat"><span>Evidence selection</span><strong>{trace.evidence.some(p=>identity(p)===selectedKey)?"Selected":"Not selected"}</strong></div>

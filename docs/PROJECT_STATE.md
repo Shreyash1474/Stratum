@@ -1,5 +1,17 @@
 # Stratum Project State
 
+## Batch 5X.3 verified checkpoint — 2026-12-25
+
+Evidence delta comparison and retrieval canvas navigation implemented.
+Local optimized production build, TypeScript and four fictional browser
+fixture suites passed. Live WSL retrieval comparison and visual acceptance passed.
+See docs/BATCH5_EVIDENCE_DELTA.md for behavior and limitations.
+
+Batch 4B.4B remains partial (16/20 RAGAS metrics). No hosted generation
+used. Batch 5B.2 and remaining frontend work remain open.
+Batch 6 deployment has not started.
+
+
 
 ## Batch 5X.2 checkpoint — 2026-12-24
 

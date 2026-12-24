@@ -188,7 +188,10 @@ mark completed. See BATCH5_FRONTEND_SHELL.md.
 | Path isolation and compact mode | Browser fixture verified |
 | Ranking list fallback | Browser fixture verified |
 | Live backend stage streaming | Not implemented |
-| 5X.3 Signature interface continuation | Next |
+| 5X.3 Paired evidence delta comparison | Verified — local build, browser fixtures and live comparison |
+| Evidence identity/version comparison and source inspection | Local browser fixture verified |
+| Graph stage jumps and passage locator navigation | Local browser fixture verified |
+| 5X.4 Signature interface continuation | Next |
 | Remaining Batch 5 acceptance | Pending |
 
 Batch 4 evaluation remains incomplete.

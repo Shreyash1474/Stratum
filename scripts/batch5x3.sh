@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+git diff --check
+docker compose build frontend
+docker compose up -d --no-deps --no-build frontend
+python3 - <<'PY'
+import time, urllib.request
+for attempt in range(60):
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:47880/",timeout=10) as response:
+            if response.status == 200:
+                print("PASS: Stratum frontend HTTP 200")
+                break
+    except Exception:
+        time.sleep(2)
+else:
+    raise SystemExit("Frontend did not respond")
+PY
+docker compose exec -T frontend npm run typecheck
+docker compose ps frontend
+echo 'GROUP 5X.3 BUILD AND TYPECHECK PASSED; LIVE BROWSER ACCEPTANCE REQUIRED'
