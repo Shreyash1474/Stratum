@@ -1,11 +1,20 @@
 # Stratum Project State
 
+## Batch 5X.5 verified core checkpoint — 2026-12-25
+
+Workflow Observatory implemented using existing durable checkpoints and
+recorded LangGraph node-entry timing. Local TypeScript, optimized production
+build and trace-data tests passed. Browser fixture execution blocked by missing
+Chromium; WSL build and core live browser acceptance passed.
+See docs/BATCH5_WORKFLOW_OBSERVATORY.md. No backend changes or hosted generation.
+Batch 4B.4B remains partial (16/20 metrics); remaining Batch 5 and deployment open.
+
 ## Batch 5X.4 verified checkpoint — 2026-12-25
 
 Source-backed Knowledge Graph Explorer implemented. Exact business-label
 grouping, document occurrence links, bounded authorized document scope,
 review/type filters and source inspector. Local build and browser fixtures
-passed; live WSL acceptance pending. See docs/BATCH5_KNOWLEDGE_GRAPH.md.
+passed; live WSL multi-document acceptance passed. See docs/BATCH5_KNOWLEDGE_GRAPH.md.
 
 No backend changes, hosted generation or inferred semantic relationships.
 Batch 4B.4B remains incomplete (16/20 RAGAS metrics).
