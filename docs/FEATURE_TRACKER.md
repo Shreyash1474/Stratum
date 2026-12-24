@@ -155,3 +155,20 @@ See BATCH4_SEMANTIC_JUDGE.md for measured results and limitations.
 | Evaluator disagreement analysis | Documented |
 | Consolidated benchmark | Partial: 16/20 metrics |
 | Remaining G008 evaluation | Pending provider capacity |
+
+## Batch 5 — Enterprise frontend (parallel workstream)
+
+| Group | Status |
+|---|---|
+| 5A Design system, shell, auth, theme and command palette | Verified — local production build, browser fixtures, WSL build and visual acceptance |
+| 5B Dashboard and document workspace | Overview starter only; detailed workspace pending |
+| 5C Knowledge chat and source citation experience | Pending |
+| 5D Retrieval visualization | Pending |
+| 5E Agent visualization | Pending |
+| 5F Business and ML interfaces | Pending |
+| 5G Evaluation, observability and security interfaces | Depends on Batch 4 data and acceptance |
+| 5H Recruiter demonstration and accessibility | Pending |
+| 5I Optimization and final acceptance | Pending |
+
+Batch 4 remains open at 4B.4B partial (16/20 metrics); do not
+mark completed. See BATCH5_FRONTEND_SHELL.md.

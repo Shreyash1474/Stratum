@@ -1,0 +1,1 @@
+export const themeScript=`(()=>{try{let t=localStorage.getItem("stratum-theme");if(t!=="light"&&t!=="dark")t="system";document.documentElement.dataset.theme=t==="system"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):t}catch{}})()`;

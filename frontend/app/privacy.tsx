@@ -1,11 +1,12 @@
 "use client";
+import {apiFetch} from "./ui/api";
 import {useEffect,useState} from "react";
 type Doc={id:string;filename:string;version:number;status:string};
 type Policy={rules:string;model:string;types:string[];custom_labels:string[];external_policy:string;maximum_characters:number};
 type Representation={document_id:string;version:number;selected_types:string[];counts:Record<string,number>;sections:{position:number;content:string;detections:Record<string,number>}[];limitations:string};
 const label=(s:string)=>s.replaceAll("_"," ");
 async function request(path:string,init?:RequestInit){
- const r=await fetch("/api/v1/privacy"+path,{cache:"no-store",...init});
+ const r=await apiFetch("/privacy"+path,{cache:"no-store",...init});
  if(!r.ok){const j=await r.json().catch(()=>null);throw new Error(typeof j?.detail==="string"?j.detail:"Privacy request failed")}
  return r;
 }

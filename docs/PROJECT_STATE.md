@@ -1,5 +1,18 @@
 # Stratum Project State
 
+## Batch 5 parallel frontend workstream — 2026-12-24
+
+Group 5A shell and design foundation prepared against verified remote
+main 76f217e. Local build and fictional browser checks cover the
+shared frontend; WSL build, HTTP 200, TypeScript and visual acceptance passed.
+No hosted generation or backend changes. Full Batch 5 remains open.
+
+Batch 4B.4B remains partial: 16/20 RAGAS metrics; resume G008
+after provider capacity returns. Then continue 4C–4H. Do not
+claim Batch 4 completion or begin deployment. See
+docs/BATCH5_FRONTEND_SHELL.md.
+
+
 
 ## Batch 4B.4B partial checkpoint — 2026-12-24
 

@@ -1,11 +1,12 @@
 "use client";
+import {apiFetch} from "./ui/api";
 import {useEffect,useState} from "react";
 type Doc={id:string;filename:string;status:string;version:number;can_manage:boolean};
 type Entity={id:string;entity_type:string;original_text:string;normalized_value:string;locator:string;section_position:number;start_offset:number;end_offset:number;model_identifier:string;extraction_method:string;review_status:string;document_version:number;extracted_at:string};
 type Result={status:string;truncated?:boolean;total:number;items:Entity[]};
 type Model={model:string;rules:string;types:string[]};
 async function request(path:string,init?:RequestInit){
- const r=await fetch("/api/v1/entities"+path,{cache:"no-store",...init});
+ const r=await apiFetch("/entities"+path,{cache:"no-store",...init});
  if(!r.ok){const j=await r.json().catch(()=>null);throw new Error(typeof j?.detail==="string"?j.detail:"Entity extraction unavailable")}
  return r.json();
 }

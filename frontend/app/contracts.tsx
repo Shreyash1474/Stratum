@@ -1,4 +1,5 @@
 "use client";
+import {apiFetch} from "./ui/api";
 import {useState} from "react";
 import {ReportExports} from "./reports";
 type Doc={id:string;filename:string;format:string;status:string;version:number};
@@ -18,7 +19,7 @@ export function ContractStudio({docs}:{docs:Doc[]}){
  async function analyze(){
   setBusy(true);setError("");setResult(null);
   try{
-   const r=await fetch("/api/v1/business/clauses"+(saveReport?"?save_report=true":""),{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({mode,document_ids:chosen,use_model:useModel,allow_external:useModel&&consent})});
+   const r=await apiFetch("/business/clauses"+(saveReport?"?save_report=true":""),{method:"POST",headers:{"Content-Type":"application/json"},cache:"no-store",body:JSON.stringify({mode,document_ids:chosen,use_model:useModel,allow_external:useModel&&consent})});
    const j=await r.json();if(!r.ok)throw new Error(j.detail==="consent_required"?"Hosted analysis requires organization policy permission, explicit consent and organization-visible documents.":typeof j.detail==="string"?j.detail:"Analysis failed");
    setResult(j);
   }catch(e){setError(e instanceof Error?e.message:"Analysis failed")}finally{setBusy(false)}

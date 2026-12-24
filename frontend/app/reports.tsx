@@ -1,9 +1,10 @@
 "use client";
+import {apiFetch} from "./ui/api";
 import {useEffect,useState} from "react";
 type ReportRow={report_id:string;report_type:string;title:string;analysis_execution_id:string;generated_at:string};
 type Report=ReportRow&{executive_summary:string;request_description:string;findings:string[];limitations:string[];items_requiring_review:string[];citations:{title?:string;document_title?:string;locator:string;version:number;quote?:string}[];numerical_calculations:unknown};
 async function request(path:string,init?:RequestInit){
- const r=await fetch("/api/v1/reports"+path,{cache:"no-store",...init});
+ const r=await apiFetch("/reports"+path,{cache:"no-store",...init});
  if(!r.ok){const j=await r.json().catch(()=>null);throw new Error(typeof j?.detail==="string"?j.detail:"Report unavailable")}
  return r.json();
 }
@@ -11,7 +12,7 @@ export function ReportExports({id,numeric=false}:{id:string;numeric?:boolean}){
  const [error,setError]=useState(""),[busy,setBusy]=useState(false);
  async function download(fmt:string){
   setError("");setBusy(true);try{
-   const r=await fetch("/api/v1/reports/"+encodeURIComponent(id)+"/export/"+fmt,{cache:"no-store"});
+   const r=await apiFetch("/reports/"+encodeURIComponent(id)+"/export/"+fmt,{cache:"no-store"});
    if(!r.ok)throw new Error("Export unavailable. Check current source permissions or report expiry.");
    const url=URL.createObjectURL(await r.blob());const a=document.createElement("a");a.href=url;a.download="stratum-report-"+id+"."+fmt;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }catch(e){setError(e instanceof Error?e.message:"Export failed")}finally{setBusy(false)}

@@ -1,10 +1,11 @@
 "use client";
+import {apiFetch} from "./ui/api";
 import {useEffect,useState} from "react";
 type Job={id:string;tool_name:string;status:string;approval_state:string;attempts:number;created_at:string;updated_at:string;expires_at:string;error_code:string|null};
 type Trace={route:string;nodes:{node:string;elapsed_ms:number}[];graph_steps:number;tool_calls:number;budgets:Record<string,number>};
 type Details=Job&{trace:Trace|null};
 async function request<T>(path:string,method="GET"):Promise<T>{
- const r=await fetch("/api/v1/agent/executions"+path,{method,cache:"no-store"});
+ const r=await apiFetch("/agent/executions"+path,{method,cache:"no-store"});
  if(!r.ok)throw new Error("Workflow request failed ("+r.status+")");return r.json();
 }
 export function WorkflowStudio(){

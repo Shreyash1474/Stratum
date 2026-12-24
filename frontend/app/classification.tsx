@@ -1,11 +1,12 @@
 "use client";
+import {apiFetch} from "./ui/api";
 import {useEffect,useState} from "react";
 type Doc={id:string;filename:string;status:string;version:number;can_manage:boolean};
 type Result={status:string;predicted_category?:string;candidate_category?:string;effective_category?:string;manual_category?:string;review_status?:string;model_version?:string;predicted_at?:string;margin?:number;truncated?:boolean};
 type Metrics={accuracy:number;macro_f1:number;macro_precision:number;macro_recall:number;weighted_f1:number;confusion_matrix:number[][]};
 type Model={labels:string[];selected:string;model_version:string;threshold:number;split_counts:Record<string,number>;selective_test_coverage:number;selective_test_accuracy:number|null;models:Record<string,{validation:Metrics;test:Metrics;training_seconds:number;artifact_bytes:number;inference_ms_p50:number;inference_ms_p95:number}>};
 async function request(path:string,init?:RequestInit){
- const r=await fetch("/api/v1/classification"+path,{cache:"no-store",...init});
+ const r=await apiFetch("/classification"+path,{cache:"no-store",...init});
  if(!r.ok){const j=await r.json().catch(()=>null);throw new Error(typeof j?.detail==="string"?j.detail:"Classification unavailable")}
  return r.json();
 }

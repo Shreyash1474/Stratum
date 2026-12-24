@@ -1,4 +1,5 @@
 "use client";
+import {apiFetch} from "./ui/api";
 import {useEffect,useState} from "react";
 type ClassMetrics={accuracy:number;macro_f1:number;confusion_matrix:number[][]};
 type ClassModel={validation:ClassMetrics;test:ClassMetrics;artifact_bytes:number;sha256:string;training_seconds:number;inference_ms_p95:number};
@@ -8,7 +9,7 @@ type Registry={classification:{model_version:string;selected:string;dataset_vers
 const fmt=(v:number)=>v.toFixed(4);
 export function ModelRegistry(){
  const [data,setData]=useState<Registry|null>(null),[error,setError]=useState("");
- useEffect(()=>{let live=true;fetch("/api/v1/ml/models",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("Model registry unavailable");return r.json()}).then(r=>{if(live)setData(r)}).catch(e=>{if(live)setError(e.message)});return()=>{live=false}},[]);
+ useEffect(()=>{let live=true;apiFetch("/ml/models",{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("Model registry unavailable");return r.json()}).then(r=>{if(live)setData(r)}).catch(e=>{if(live)setError(e.message)});return()=>{live=false}},[]);
  return <section className="panel"><h1>ML model registry</h1><p className="muted">Read-only metadata from trusted image-built artifacts. Synthetic holdouts are not real-world accuracy estimates.</p>{error&&<p role="alert" className="error">{error}</p>}{!data&&!error&&<p role="status">Loading registry…</p>}
  {data&&<><h2>Document classification</h2><p>{data.classification.dataset_version} · active: {data.classification.selected}</p><p style={{overflowWrap:"anywhere"}}>{data.classification.model_version}</p><p>{data.classification.selection}</p><p>{Object.entries(data.classification.split_counts).map(([k,v])=>k+": "+v).join(" · ")}</p>
  {Object.entries(data.classification.models).map(([name,m])=><details key={name}><summary>{name.replaceAll("_"," ")} · validation macro F1 {fmt(m.validation.macro_f1)} · test F1 {fmt(m.test.macro_f1)}</summary><p>Test accuracy {fmt(m.test.accuracy)} · p95 {fmt(m.inference_ms_p95)} ms · fit {fmt(m.training_seconds)} s · {m.artifact_bytes} bytes</p><p style={{overflowWrap:"anywhere"}}>SHA-256 {m.sha256}</p><div className="business-table"><table><caption>Confusion matrix — actual rows, predicted columns</caption><thead><tr><th>Actual / predicted</th>{data.classification.labels.map(l=><th key={l}>{l}</th>)}</tr></thead><tbody>{m.test.confusion_matrix.map((row,i)=><tr key={i}><th>{data.classification.labels[i]}</th>{row.map((n,j)=><td key={j}>{n}</td>)}</tr>)}</tbody></table></div></details>)}

@@ -1,4 +1,5 @@
 "use client";
+import {apiFetch} from "./ui/api";
 import {useState} from "react";
 import {ReportExports} from "./reports";
 
@@ -13,7 +14,7 @@ const operations=["sum","mean","median","min","max","count","supplier_expenditur
 const pair=["gross_profit","gross_margin","operating_profit","operating_margin","expense_revenue_ratio","budget_variance","budget_variance_percent"];
 const growth=["percentage_change","quarter_over_quarter","year_over_year"];
 async function req(path:string,body?:unknown){
- const r=await fetch("/api/v1"+path,{cache:"no-store",...(body!==undefined?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})});
+ const r=await apiFetch(""+path,{cache:"no-store",...(body!==undefined?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})});
  const j=await r.json();if(!r.ok)throw new Error(typeof j.detail==="string"?j.detail:"Request failed");return j;
 }
 export function BusinessStudio({docs}:{docs:Doc[]}){

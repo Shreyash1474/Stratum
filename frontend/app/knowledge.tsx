@@ -1,4 +1,5 @@
 "use client";
+import {api,apiFetch} from "./ui/api";
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {ReportExports} from "./reports";
 
@@ -17,11 +18,7 @@ const departments=["General","Finance","HR","Legal","Procurement","Operations","
 const formats=["pdf","docx","xlsx","csv","txt","md","html"];
 const fmt=(n?:number)=>n==null?"—":n.toFixed(3);
 const loc=(p:Provenance)=>p.sources.map(s=>s.locator).join(" · ");
-async function req<T>(path:string,init:RequestInit={}):Promise<T>{
- const r=await fetch("/api/v1"+path,{...init,cache:"no-store"});
- if(!r.ok){const v=await r.json().catch(()=>null);throw new Error(typeof v?.detail==="string"?v.detail:"Request failed ("+r.status+")");}
- return r.json();
-}
+const req=api;
 const json=(body:unknown,method="POST"):RequestInit=>({method,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
 function Timing({values}:{values:Record<string,number>}){
  return <div className="rag-timings">{Object.entries(values).map(([k,v])=><div key={k}><small>{k}</small><strong>{v.toFixed(1)} <small>ms</small></strong></div>)}</div>;
@@ -67,7 +64,7 @@ export function SearchStudio(){
  </section>;
 }
 
-export function Assistant({role}:{role:string}){
+export function Assistant({role,initialConversation=null}:{role:string;initialConversation?:string|null}){
  const [convs,setConvs]=useState<Conversation[]>([]),[current,setCurrent]=useState<string|null>(null),[turns,setTurns]=useState<Turn[]>([]),[q,setQ]=useState("");
  const [settings,setSettings]=useState<Settings|null>(null),[consent,setConsent]=useState(false),[busy,setBusy]=useState(false),[stage,setStage]=useState(""),[live,setLive]=useState(""),[error,setError]=useState(""),[preview,setPreview]=useState<Citation|null>(null),[selected,setSelected]=useState<Response|null>(null),[copy,setCopy]=useState(false);
  const [advanced,setAdvanced]=useState(true);
@@ -75,6 +72,7 @@ export function Assistant({role}:{role:string}){
  const abort=useRef<AbortController|null>(null),version=useRef(0);
  const refresh=()=>req<Conversation[]>("/conversations").then(setConvs);
  useEffect(()=>{let active=true;Promise.all([req<Conversation[]>("/conversations"),req<Settings>("/models/status")]).then(([c,s])=>{if(active){setConvs(c);setSettings(s);}}).catch(e=>{if(active)setError(e.message);});return()=>{active=false;version.current++;abort.current?.abort();};},[]);
+ useEffect(()=>{if(initialConversation)void open(initialConversation)},[initialConversation]);
  async function open(id:string){const n=++version.current;setError("");setCurrent(id);setTurns([]);setSelected(null);setPreview(null);
  try{const h=await req<{turns:Turn[]}>("/conversations/"+id);if(n===version.current){setTurns(h.turns);setSelected([...h.turns].reverse().find(t=>t.response)?.response??null);}}
  catch(e){if(n===version.current)setError(e instanceof Error?e.message:"Conversation unavailable");}}
@@ -96,7 +94,7 @@ export function Assistant({role}:{role:string}){
  }
  async function cite(c:Citation){const n=version.current;setPreview(null);try{const r=await req<Citation>("/citations/"+encodeURIComponent(c.citation_id));if(n===version.current)setPreview(r);}catch(e){if(n===version.current)setError(e instanceof Error?e.message:"Citation unavailable");}}
  async function send(e:FormEvent){e.preventDefault();if(!q.trim()||busy)return;const question=q.trim(),id=current;const ctrl=new AbortController();abort.current=ctrl;const n=++version.current;setBusy(true);setStage("Starting retrieval");setLive("");setError("");setPreview(null);setSelected(null);let completed:Response|null=null;const started=performance.now();let firstDelta:number|null=null;
- try{const r=await fetch("/api/v1/chat/stream",{...json({query:question,conversation_id:id,allow_external:consent,use_history:!!id,advanced_query:advanced}),signal:ctrl.signal});
+ try{const r=await apiFetch("/chat/stream",{...json({query:question,conversation_id:id,allow_external:consent,use_history:!!id,advanced_query:advanced}),signal:ctrl.signal});
  if(!r.ok||!r.body)throw new Error("Chat request failed ("+r.status+")");
  const reader=r.body.getReader(),dec=new TextDecoder();let buffer="";
  const handle=(block:string)=>{const event=block.split("\n").find(l=>l.startsWith("event: "))?.slice(7);const data=block.split("\n").find(l=>l.startsWith("data: "))?.slice(6);if(!event||!data)return;const v=JSON.parse(data);
@@ -109,7 +107,7 @@ export function Assistant({role}:{role:string}){
  if(n===version.current){setCurrent(result.conversation_id);setTurns(t=>[...t,{id:result.turn_id??String(n),question,response:result}]);setSelected(result);setQ("");await refresh();}
  }catch(e){if(n===version.current)setError(ctrl.signal.aborted?"Request cancelled. Reopen history to check for a completed response.":e instanceof Error?e.message:"Chat failed");}
  finally{if(n===version.current){setBusy(false);setLive("");setStage("");setConsent(false);}}}
- return <section className="rag-view"><div className="intro"><div><h1>Knowledge assistant</h1><p className="muted">Ask questions grounded in your organization’s documents.</p></div>{settings&&<span className="rag-pill">{settings.model} · {settings.configured?"Configured":"Disabled"}</span>}</div>
+ return <section className="rag-view"><div className="intro"><div><h1>Knowledge assistant</h1><p className="muted">Ask questions grounded in your organization’s documents.</p></div>{settings&&<span className="rag-pill" title={settings.model}>Generation: {settings.model==="openai/gpt-oss-120b"?"GPT-OSS 120B":settings.model} · {settings.provider==="groq"?"Groq":settings.provider} · {settings.configured?"Configured":"Disabled"}</span>}</div>
  {error&&<p className="error" role="alert">{error}</p>}
  <div className="rag-layout"><aside className="panel rag-sidebar"><button disabled={busy} onClick={fresh}>+ New conversation</button><h2>Conversations</h2>{convs.length===0&&<small>No conversations yet</small>}{convs.map(c=><button key={c.id} disabled={busy} className={"document "+(c.id===current?"active":"")} onClick={()=>open(c.id)}>{c.title}</button>)}{current&&<div className="rag-controls"><button disabled={busy} className="secondary" onClick={()=>edit()}>Rename</button><button disabled={busy} className="secondary" onClick={()=>edit(true)}>Delete</button></div>}</aside>
  <div className="panel rag-chat"><div className="rag-thread">{turns.length===0&&!busy&&<div className="rag-empty"><h2>What would you like to know?</h2><p className="muted">Upload indexed business documents, then ask a question.</p></div>}{turns.map(t=>t.redacted?<article key={t.id} className="muted">This turn is no longer available because its evidence access changed.</article>:<div key={t.id} className="rag-turn"><div className="rag-question">{t.question}</div>{t.response&&<><div className="rag-between"><small>Stratum · {t.response.status.replaceAll("_"," ")}</small><button className="secondary rag-small" onClick={()=>{setSelected(t.response!);setPreview(null);}}>Evidence</button></div><Inline text={t.response.answer} citations={t.response.citations} onCitation={c=>{setSelected(t.response!);cite(c);}}/><div className="rag-controls"><button className="secondary rag-small" onClick={()=>navigator.clipboard.writeText(t.response!.answer).then(()=>{setCopy(true);}).catch(()=>setError("Clipboard unavailable"))}>{copy?"Copied":"Copy"}</button>{["answered","partially_answered"].includes(t.response.status)&&t.response.citations.length>0&&<button disabled={busy||reportBusy} className="secondary rag-small" onClick={()=>saveTurn(t)}>Save report</button>}{t.response.follow_up_questions.map(f=><button disabled={busy} key={f} className="secondary rag-small" onClick={()=>setQ(f)}>{f}</button>)}</div>{reportIds[t.id]&&<ReportExports id={reportIds[t.id]}/>} {t.response.limitations.map(l=><small key={l}>{l}</small>)}</>}</div>)}

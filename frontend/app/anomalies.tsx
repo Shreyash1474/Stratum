@@ -1,4 +1,5 @@
 "use client";
+import {apiFetch} from "./ui/api";
 import {useEffect,useState} from "react";
 type Doc={id:string;filename:string;version:number;status:string;format:string};
 type Metrics={precision:number;recall:number;f1:number;average_precision:number;roc_auc:number;false_positive_rate:number;score_ms_per_transaction:number;transactions_per_second:number};
@@ -10,7 +11,7 @@ const statuses=["pending_review","reviewed","expected_variation","requires_inves
 const label=(s:string)=>s.replaceAll("_"," ");
 const fixed=(n:number)=>n.toFixed(4);
 async function req(path:string,body?:unknown,method="POST"){
- const r=await fetch("/api/v1/ml"+path,{cache:"no-store",...(body!==undefined?{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})});
+ const r=await apiFetch("/ml"+path,{cache:"no-store",...(body!==undefined?{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})});
  const j=await r.json();if(!r.ok)throw new Error(typeof j.detail==="string"?j.detail:"Request failed");return j;
 }
 export function AnomalyStudio({docs}:{docs:Doc[]}){
@@ -50,7 +51,7 @@ export function AnomalyStudio({docs}:{docs:Doc[]}){
  <p>Classifier: {registry.classification.model_version} · {registry.classification.dataset_version}</p></details></>}
  {visible&&<><h2>Analysis result</h2><div className="stats"><div className="panel"><small>Transactions</small><strong>{visible.total}</strong></div><div className="panel"><small>Scored</small><strong>{visible.scored}</strong></div><div className="panel"><small>Flagged</small><strong>{visible.flagged}</strong></div><div className="panel"><small>History only</small><strong>{visible.warmup}</strong></div></div>
  <p style={{overflowWrap:"anywhere"}}>{visible.source.title} · v{visible.source.version} · {visible.model_version} · threshold {fixed(visible.threshold)}</p>
- <h3>Score distribution (all scored transactions)</h3><div className="business-chart">{bins.map((b,i)=><div className="business-bar-row" key={i}><span>{fixed(b.start)}–{fixed(b.start+step)}</span><div style={{height:12,background:"var(--accent,#81c9a9)",width:(100*b.count/Math.max(1,...bins.map(x=>x.count)))+"%"}}/><strong>{b.count}</strong></div>)}</div>
+ <h3>Score distribution (all scored transactions)</h3><div className="business-chart">{bins.map((b,i)=><div className="business-bar-row" key={i}><span>{fixed(b.start)}–{fixed(b.start+step)}</span><div style={{height:12,background:"var(--accent,var(--chart))",width:(100*b.count/Math.max(1,...bins.map(x=>x.count)))+"%"}}/><strong>{b.count}</strong></div>)}</div>
  <div className="business-grid"><label>Department<select value={dept} onChange={e=>{setDept(e.target.value);setPage(0)}}><option value="">All</option>{categories("department").map(v=><option key={v}>{v}</option>)}</select></label><label>Supplier<select value={supplier} onChange={e=>{setSupplier(e.target.value);setPage(0)}}><option value="">All</option>{categories("supplier").map(v=><option key={v}>{v}</option>)}</select></label></div>
  <label><input style={{width:"auto"}} type="checkbox" checked={onlyFlagged} onChange={e=>{setOnlyFlagged(e.target.checked);setPage(0)}}/> Flagged only</label><p>{sorted.length} matching transactions</p>
  {sorted.slice(page*15,page*15+15).map(r=><details key={r.row}><summary>{r.transaction.transaction_id} · {r.transaction.department} · INR {r.transaction.amount} · score {fixed(r.score)} · {label(r.review_status)}</summary>
