@@ -6,7 +6,7 @@ import {ThemeSelect,chooseTheme} from "./theme";
 import type {Doc,User} from "./types";
 export const groups=[
  {name:"Workspace",items:[["overview","Overview"],["assistant","Knowledge assistant"],["documents","Document library"]]},
- {name:"Intelligence",items:[["search","Intelligence canvas"],["business","Financial intelligence"],["contracts","Contract & policy"],["workflows","Agent workflows"],["reports","Business reports"]]},
+ {name:"Intelligence",items:[["search","Intelligence canvas"],["graph","Knowledge graph"],["business","Financial intelligence"],["contracts","Contract & policy"],["workflows","Agent workflows"],["reports","Business reports"]]},
  {name:"Machine learning",items:[["classification","Classification"],["entities","Entity intelligence"],["anomalies","Anomaly detection"],["models","Model registry"]]},
  {name:"Administration",items:[["privacy","Privacy & data protection"],["settings","Organization settings"]]},
 ] as const;

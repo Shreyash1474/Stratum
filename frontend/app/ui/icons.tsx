@@ -8,6 +8,7 @@ const paths:Record<string,ReactNode>={
  contracts:<><path d="M4 3h12l3 3v12H4zM8 7h7M8 11h5M8 15h3M14 20l2 2 5-5"/></>,
  reports:<><path d="M4 3h16v18H4zM8 16v-4m4 4V8m4 8v-6"/></>,
  classification:<><rect x="3" y="4" width="7" height="6" rx="1"/><rect x="14" y="4" width="7" height="6" rx="1"/><rect x="8" y="15" width="8" height="6" rx="1"/><path d="M7 10v3l5 2 5-2v-3"/></>,
+ graph:<><circle cx="12" cy="12" r="3"/><circle cx="4" cy="5" r="2"/><circle cx="20" cy="4" r="2"/><circle cx="5" cy="20" r="2"/><circle cx="20" cy="19" r="2"/><path d="m6 7 4 3m8-4-4 4m-8 8 4-4m8 4-4-4"/></>,
  entities:<><circle cx="12" cy="5" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="18" r="2"/><path d="m11 7-5 9m7-9 5 9M7 18h10"/></>,
  privacy:<><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z"/><path d="m9 12 2 2 4-5"/></>,
  anomalies:<><path d="M3 19h18M3 13h4l3-8 4 12 3-7h4"/></>,

@@ -191,7 +191,21 @@ mark completed. See BATCH5_FRONTEND_SHELL.md.
 | 5X.3 Paired evidence delta comparison | Verified — local build, browser fixtures and live comparison |
 | Evidence identity/version comparison and source inspection | Local browser fixture verified |
 | Graph stage jumps and passage locator navigation | Local browser fixture verified |
-| 5X.4 Signature interface continuation | Next |
+| 5X.4 Source-backed Knowledge Graph Explorer | Local build and browser fixtures passed; WSL acceptance pending |
+| Exact business label grouping and occurrence links | Local browser fixture verified |
+| Graph review filters, scope and authorized source navigation | Local browser fixture verified |
+| Semantic relationship extraction and entity resolution | Not implemented |
+| 5X.5 Signature interface continuation | Pending 5X.4 acceptance |
 | Remaining Batch 5 acceptance | Pending |
 
 Batch 4 evaluation remains incomplete.
+
+
+### Batch 5X.4 live acceptance
+
+| Feature | Status |
+|---|---|
+| Source-backed knowledge graph | Verified |
+| Multi-document entity connections | Verified |
+| Entity provenance inspector | Verified |
+| NER boundary quality improvements | Deferred to evaluation |

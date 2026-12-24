@@ -1,5 +1,17 @@
 # Stratum Project State
 
+## Batch 5X.4 verified checkpoint — 2026-12-25
+
+Source-backed Knowledge Graph Explorer implemented. Exact business-label
+grouping, document occurrence links, bounded authorized document scope,
+review/type filters and source inspector. Local build and browser fixtures
+passed; live WSL acceptance pending. See docs/BATCH5_KNOWLEDGE_GRAPH.md.
+
+No backend changes, hosted generation or inferred semantic relationships.
+Batch 4B.4B remains incomplete (16/20 RAGAS metrics).
+Batch 5B.2 and remaining frontend work remain open. No deployment claim.
+
+
 ## Batch 5X.3 verified checkpoint — 2026-12-25
 
 Evidence delta comparison and retrieval canvas navigation implemented.
@@ -274,3 +286,10 @@ Full frontend/UX refinement is Batch 5. No production readiness claim.
 - Identifier-aware grounding and validation recovery verified.
 - Gemini fallback disabled; unit-tested, not live-verified.
 - Optional HyDE and model-assisted assessment remain unverified.
+
+
+## Batch 5X.4 live acceptance
+
+Knowledge Graph Explorer verified in WSL with three documents,
+21 loaded occurrences, seven visible labels and nine links.
+Next signature feature: Batch 5X.5 Workflow Observatory.
