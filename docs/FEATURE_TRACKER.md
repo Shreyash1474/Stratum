@@ -199,6 +199,10 @@ mark completed. See BATCH5_FRONTEND_SHELL.md.
 | Recorded node-entry path and elapsed-time inspector | Implemented — unit-tested data semantics |
 | Checkpoint states, pagination and confirmed cancellation | Implemented — browser fixture execution pending |
 | Live trace streaming, failed-node timing and retry sequence | Not implemented |
+| 5X.6 Interactive Evidence Investigation | WSL build, TypeScript and data tests passed; partial live acceptance verified |
+| Recorded claims, citation identity and supplied passage mapping | Implemented — data tests passed |
+| Authorized source preview and query-only canvas handoff | Implemented — successful citation preview and automated browser verification pending |
+| Semantic entailment verification | Not claimed |
 | Remaining Batch 5 acceptance | Pending |
 
 Batch 4 evaluation remains incomplete.

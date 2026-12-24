@@ -1,5 +1,15 @@
 # Stratum Project State
 
+## Batch 5X.6 partial live acceptance checkpoint — 2026-12-25
+
+Knowledge Assistant evidence investigation implemented: recorded claim maps,
+source previews, supplied passage links, actual execution metadata and an
+explicit query-only handoff to Intelligence Canvas. Local production build,
+TypeScript and data checks passed; browser fixture execution blocked by
+missing Chromium; WSL build and partial live acceptance passed. See docs/BATCH5_ANSWER_EVIDENCE.md.
+No backend changes or hosted generation. Batch 4 remains partial (16/20 RAGAS
+metrics); complete original Batch 5 requirements before Batch 6.
+
 ## Batch 5X.5 verified core checkpoint — 2026-12-25
 
 Workflow Observatory implemented using existing durable checkpoints and
@@ -302,3 +312,10 @@ Full frontend/UX refinement is Batch 5. No production readiness claim.
 Knowledge Graph Explorer verified in WSL with three documents,
 21 loaded occurrences, seven visible labels and nine links.
 Next signature feature: Batch 5X.5 Workflow Observatory.
+
+Batch 5X.6 remaining checks: successful citation navigation,
+quotation highlighting, query-only handoff verification and
+automated browser regression. Preserve privacy enforcement.
+
+Next: resume original Batch 5 frontend requirements,
+starting with remaining document workspace functionality.
