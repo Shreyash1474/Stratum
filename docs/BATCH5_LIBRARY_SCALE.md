@@ -61,3 +61,10 @@ Remaining acceptance:
 - PDF page preview through the browser.
 - Full automated browser regression.
 - Manual filter combinations and pagination browser checks.
+
+### Subsequent browser evidence
+
+User screenshot after 5B.3 commit 44092e6 shows the original finance PDF
+rendering in the exact-version source inspector. Browser raster page rendering
+is observed; multipage navigation and comprehensive browser fixtures remain
+pending.

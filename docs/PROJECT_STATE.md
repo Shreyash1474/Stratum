@@ -1,5 +1,14 @@
 # Stratum Project State
 
+## Batch 5C core acceptance checkpoint — 2026-12-31
+
+Baseline GitHub main 44092e6. Screenshot confirms browser PDF raster preview
+rendered for the exact document version in 5B.3; full browser regression remains
+pending. 5C adds chat retrieval scope, explicit history control, conversation
+search, robust SSE framing, privacy-block status and exact-version handoff from
+an authorized citation. Existing consent, claims, evidence and execution views
+preserved. See docs/BATCH5_KNOWLEDGE_ASSISTANT.md. WSL build, TypeScript, data tests and core visual acceptance passed. Successful live citation navigation and full browser regression pending.
+
 ## Batch 5B.3 core acceptance checkpoint — 2026-12-31
 
 Baseline GitHub main 5ca1d51. Corpus-wide ACL-scoped library query and
