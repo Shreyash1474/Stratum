@@ -8,6 +8,7 @@ from pathlib import Path
 from datetime import date
 from typing import Literal
 from uuid import UUID, uuid4
+from urllib.parse import quote
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, VerificationError, InvalidHashError
 from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
@@ -31,7 +32,7 @@ from app.advanced_retrieval import advanced_context
 from app import chat_store
 from app.llm import Config as LLMConfig, Provider, ProviderError, Cancelled
 from app.chunking import Config,STRATEGIES,default_config
-from app.storage import default_driver,put,remove
+from app.storage import default_driver,put,remove,read as read_document_object
 from app.audit import event
 
 app = FastAPI(title="Stratum", version="0.1.0")
@@ -297,6 +298,16 @@ def versions(doc_id: UUID,user=Depends(principal)):
 class Grant(BaseModel):
     email: EmailStr
 
+@app.get("/api/v1/documents/{doc_id}/grants")
+def list_grants(doc_id: UUID,user=Depends(principal)):
+    with Session() as db:
+        owned(db,doc_id,user,write=True)
+        return [dict(r) for r in db.execute(text("""SELECT u.id AS user_id,u.email
+          FROM document_access_rules a JOIN users u ON u.id=a.user_id
+          JOIN memberships m ON m.user_id=u.id AND m.organization_id=:org
+          WHERE a.document_id=:id ORDER BY u.email,u.id"""),
+          {"id":doc_id,"org":user["organization_id"]}).mappings()]
+
 @app.post("/api/v1/documents/{doc_id}/grants",status_code=201)
 def grant(doc_id: UUID,body: Grant,user=Depends(principal)):
     with Session.begin() as db:
@@ -349,8 +360,24 @@ def detail(doc_id: UUID,user=Depends(principal)):
         row=owned(db,doc_id,user)
         count=db.execute(text("SELECT count(*) FROM document_sections WHERE document_id=:id"),{"id":doc_id}).scalar_one()
         return {"id":row["id"],"filename":row["filename"],"department":row["department"],"format":row["format"],
-                "size_bytes":row["size_bytes"],"status":row["status"],"error":row["error"],"section_count":count,
+                "size_bytes":row["size_bytes"],"created_at":row["created_at"],"status":row["status"],"error":row["error"],"section_count":count,
                 "family_id":row["family_id"],"version":row["version"],"visibility":row["visibility"],"can_manage":row["owner_id"]==user["user_id"],"chunk_status":row["chunk_status"],"chunk_count":row["chunk_count"],"chunk_strategy":row["chunk_strategy"],"chunk_error":row["chunk_error"],"index_status":row["index_status"],"index_count":row["index_count"],"index_model":row["index_model"],"index_revision":row["index_revision"],"index_error":row["index_error"]}
+
+@app.get("/api/v1/documents/{doc_id}/download")
+def download_document(doc_id: UUID,user=Depends(principal)):
+    # Exact version and the same ACL as extracted-source reads. Never expose a
+    # storage key, presigned URL or executable inline content to the browser.
+    with Session() as db:
+        row=owned(db,doc_id,user)
+        try:
+            data=read_document_object(row["storage_driver"],user["organization_id"],doc_id)
+        except Exception:
+            raise HTTPException(503,"Original document unavailable")
+        if len(data)!=row["size_bytes"] or hashlib.sha256(data).hexdigest()!=row["sha256"]:
+            raise HTTPException(503,"Original document failed integrity verification")
+    return Response(content=data,media_type="application/octet-stream",headers={
+        "Content-Disposition":"attachment; filename*=UTF-8''"+quote(row["filename"],safe=""),
+        "Cache-Control":"no-store","X-Content-Type-Options":"nosniff"})
 
 @app.get("/api/v1/documents/{doc_id}/sections")
 def sections(doc_id: UUID,limit: int=50,offset: int=0,user=Depends(principal)):

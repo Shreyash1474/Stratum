@@ -21,6 +21,7 @@ def run(base, screenshots):
         elif path=="/conversations":route.fulfill(json=[{"id":"conversation-1","title":"Fictional supplier question","updated_at":"2026-12-21T12:00:00Z"}])
         elif path=="/agent/executions":route.fulfill(json={"items":[{"id":"job-1","tool_name":"financial_analysis","status":"completed","created_at":"2026-12-21T12:00:00Z"}],"has_more":False})
         elif path=="/models/status":route.fulfill(json={"configured":True,"model":"fixture-model","provider":"fixture-provider","external":True})
+        elif path.count("/")==2 and path.startswith("/documents/"):route.fulfill(json={**next(d for d in docs if d["id"]==path.split("/")[-1]),"section_count":1})
         elif path.endswith("/sections"):route.fulfill(json=[{"position":0,"locator":"Page 1","content":"Fictional extracted evidence."}])
         else:route.fulfill(status=404,json={"detail":"Fixture route unavailable"})
     with sync_playwright() as pw:

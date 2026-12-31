@@ -31,6 +31,7 @@ def run(base,screenshots):
             if path=="/entities/doc-5":return r.fulfill(json={"status":"pending","items":[],"total":0})
             vals={"/entities/doc-1":a,"/entities/doc-2":b,"/entities/doc-3":c,"/entities/doc-6":[entity("doc-6",0,"organization","Stale version")]}[path]
             r.fulfill(json={"status":"ready","items":vals,"total":125 if path=="/entities/doc-3" else len(vals),"truncated":path=="/entities/doc-3"})
+        elif path.count("/")==2 and path.startswith("/documents/"):r.fulfill(json={**next(d for d in docs if d["id"]==path.split("/")[-1]),"section_count":1})
         elif path.endswith("/sections"):r.fulfill(json=[{"position":0,"locator":"Text block 1","content":"Fictional authorized supplier excerpt."}])
         else:r.fulfill(status=404,json={"detail":"Fixture endpoint unavailable"})
     with sync_playwright() as pw:

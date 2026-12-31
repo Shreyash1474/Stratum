@@ -161,7 +161,7 @@ See BATCH4_SEMANTIC_JUDGE.md for measured results and limitations.
 | Group | Status |
 |---|---|
 | 5A Design system, shell, auth, theme and command palette | Verified — local production build, browser fixtures, WSL build and visual acceptance |
-| 5B Dashboard and document workspace | Overview starter only; detailed workspace pending |
+| 5B Dashboard and document workspace | 5B.1 accepted; 5B.2 lifecycle inspector and live API acceptance passed; corpus-wide filters/counts and PDF layout preview pending |
 | 5C Knowledge chat and source citation experience | Pending |
 | 5D Retrieval visualization | Pending |
 | 5E Agent visualization | Pending |
@@ -216,3 +216,18 @@ Batch 4 evaluation remains incomplete.
 | Multi-document entity connections | Verified |
 | Entity provenance inspector | Verified |
 | NER boundary quality improvements | Deferred to evaluation |
+
+## Batch 5B.2 — Document lifecycle workspace
+
+| Feature | Status |
+|---|---|
+| Exact-version source and chunk inspector, metadata and pagination | Verified — build, TypeScript and core visual acceptance passed |
+| Version history and latest-accessible version upload navigation | Implemented — live acceptance pending |
+| Owner-only explicit grant list and family grant/revoke | Verified — live ACL smoke passed |
+| Authenticated exact-version original attachment, byte integrity and no-store | Verified — live ACL smoke passed |
+| Read-only management restrictions and access-loss cleanup | Implemented — browser fixture blocked by missing Chromium |
+| Existing retry, delete, chunk and index management | Preserved in operations panel — browser acceptance pending |
+| Server-side library query/filtering, aggregates and classification filters | Pending |
+| PDF.js page-layout preview | Pending — parsed source preview implemented, attachment download separate |
+
+See BATCH5_DOCUMENT_WORKSPACE.md. Batch 4 and Batch 6 remain open.

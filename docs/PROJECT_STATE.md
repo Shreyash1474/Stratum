@@ -1,5 +1,26 @@
 # Stratum Project State
 
+## Batch 5B.2 core acceptance checkpoint — 2026-12-31
+
+Baseline: verified GitHub main 4d5c8d3 (Batch 5X.6 partial acceptance).
+Document workspace now has exact-version source/chunk inspection, version
+history, owner-only explicit grant inspection and family revocation, and
+authenticated original-file attachment download with storage integrity checks.
+Existing ingestion, retry, re-chunk, index rebuild, delete and grant semantics
+are preserved. Two narrowly scoped authorized GET routes and one additive
+detail field; no migration, model change or hosted-generation requests.
+Local optimized frontend build and TypeScript passed; Python syntax and shell
+checks passed. Browser fixture could not launch (Chromium binary missing).
+WSL build, live API security smoke and core visual acceptance passed. Remaining browser checks documented.
+See docs/BATCH5_DOCUMENT_WORKSPACE.md.
+
+Next after acceptance: remaining Group 5B server-side library filtering,
+classification filtering, accessible aggregate counts and PDF layout preview.
+Then reconcile existing 5C–5E signature implementations against original
+requirements, complete 5F–5I, and resume Batch 4 (4B.4B 16/20 metrics).
+Batch 6 deployment remains pending. No production-readiness claim.
+
+
 ## Batch 5X.6 partial live acceptance checkpoint — 2026-12-25
 
 Knowledge Assistant evidence investigation implemented: recorded claim maps,

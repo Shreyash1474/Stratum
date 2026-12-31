@@ -24,7 +24,7 @@ def run(base: str, screenshot_dir: Path | None):
             state["signed_in"]=False;route.fulfill(json={"status":"signed_out"});return
         if not state["signed_in"] or state["expired"]:
             route.fulfill(status=401,json={"detail":"Authentication required"});return
-        data={"/auth/me":user,"/documents":[doc],"/documents/fixture-document/sections":[{"position":0,"locator":"Page 1","content":"Fictional test content."}],"/conversations":[{"id":"fixture-conversation","title":"Quarterly question"}],"/conversations/fixture-conversation":{"turns":[]},"/models/status":{"configured":False,"external":False,"external_policy":False,"model":"fixture"}}
+        data={"/auth/me":user,"/documents":[doc],"/documents/fixture-document":{**doc,"section_count":1},"/documents/fixture-document/sections":[{"position":0,"locator":"Page 1","content":"Fictional test content."}],"/conversations":[{"id":"fixture-conversation","title":"Quarterly question"}],"/conversations/fixture-conversation":{"turns":[]},"/models/status":{"configured":False,"external":False,"external_policy":False,"model":"fixture"}}
         if path not in data:
             route.fulfill(status=404,json={"detail":"Fixture endpoint not implemented"})
         else:route.fulfill(json=data[path])
