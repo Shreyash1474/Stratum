@@ -650,3 +650,8 @@ button{transition:background .15s,border-color .15s,color .15s}
 .allocation-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;border-top:1px solid var(--border);padding:10px 0}
 .allocation-row>div{flex:1 1 180px;min-width:0;overflow-wrap:anywhere;display:grid;gap:4px}
 .allocation-row small,.allocation-meter small{color:var(--muted);overflow-wrap:anywhere}
+
+/* Structured approval keeps the original action visible without persisting arguments. */
+.action-checkpoint{margin-top:16px;padding:14px;min-width:0;overflow-wrap:anywhere}
+.action-payload{white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:4px;font:12px var(--mono);color:var(--text)}
+.wo-id-lookup{display:grid;gap:6px;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:10px}

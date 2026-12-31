@@ -1,5 +1,17 @@
 # Stratum Project State
 
+## Batch 5E core acceptance checkpoint — 2026-12-31
+
+Baseline GitHub main 6ea0bcd. Existing 5X.5 Workflow Observatory preserved.
+Structured in-page approval and rejection for financial tool actions,
+exact-action checkpoint validation and exact-ID handoff/lookup prepared.
+No new backend routes, data retention or hosted inference. See
+docs/BATCH5_AGENT_APPROVAL.md. Original WSL build, data tests, approval/rejection,
+failed checkpoint inspection and successful exact-ID trace acceptance passed.
+Range validation follow-up WSL build, data tests and core input-bound acceptance passed.
+Next: 5F–5I, then remaining Batch 4 and Batch 6. Existing outstanding
+browser and successful citation acceptance remain tracked.
+
 ## Batch 5D core acceptance checkpoint — 2026-12-31
 
 Baseline GitHub main 507b346 (Batch 5C core acceptance). Reconciles existing

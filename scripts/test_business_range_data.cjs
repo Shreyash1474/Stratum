@@ -1,0 +1,17 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const frontend=process.env.STRATUM_FRONTEND_DIR||path.resolve(__dirname,"../frontend");
+const ts=require(path.join(frontend,"node_modules/typescript"));
+const src=fs.readFileSync(path.join(frontend,"app/ui/business-range-data.ts"),"utf8");
+const e={};vm.runInNewContext(ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:e});
+const {checkTableRange}=e, sheet={rows:51,columns:3};
+const invalid=(r,s=sheet)=>assert.ok(checkTableRange(r,s).message);
+const valid=(r,s=sheet,n,approval)=>{const result=checkTableRange(r,s);assert.equal(result.message,"");assert.equal(result.cells,n);assert.equal(result.requiresApproval,approval)};
+invalid([1,20,1,6]);invalid([1,52,1,3]);invalid([1,20,4,6]);invalid([12,11,1,3]);invalid([1,20,3,2]);invalid([1,1,1,3]);invalid([1,40,1,2.5]);invalid([0,40,1,3]);invalid([1,NaN,1,3]);invalid([1,Infinity,1,3]);invalid([1,40,1]);invalid([1,40,1,3],{rows:0,columns:0});invalid([1,40,1,3],{rows:4001,columns:3});invalid([1,40,1,3],{rows:51,columns:151});
+assert.ok(checkTableRange([1,40,1,3],undefined).message);
+valid([1,40,1,3],sheet,120,true);
+valid([1,50,1,2],sheet,100,false);
+valid([1,101,1,1],{rows:101,columns:1},101,true);
+valid([1,100,1,5],{rows:101,columns:5},500,true);
+invalid([1,101,1,5],{rows:101,columns:5});
+valid([50,51,3,3],sheet,2,false);
+console.log("PASS: current sheet bounds, integer and order checks, header plus data, 100-cell approval boundary and 500-cell cap");

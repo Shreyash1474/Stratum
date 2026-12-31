@@ -164,7 +164,7 @@ See BATCH4_SEMANTIC_JUDGE.md for measured results and limitations.
 | 5B Dashboard and document workspace | 5B.1 accepted; 5B.2 lifecycle inspector and live API acceptance passed; 5B.3 corpus-wide filters/counts and PDF raster preview implemented; WSL database/API and core visual acceptance passed |
 | 5C Knowledge chat and source citation experience | Scope/history controls, conversation search, robust SSE, privacy status and exact-version citation handoff implemented; WSL build, data tests and core visual acceptance passed; successful live citation acceptance pending |
 | 5D Retrieval visualization | Advanced retrieval tuning, history/date scope, evidence allocation, omission diagnostics, paired configuration comparison and source navigation implemented; WSL build, data tests and core visual acceptance passed; full browser regression pending |
-| 5E Agent visualization | Pending |
+| 5E Agent visualization | Existing 5X.5 observatory preserved; structured action-bound approval/rejection and exact execution ID navigation core live accepted; range-validation follow-up WSL build, data tests and core visual acceptance passed; full browser regression pending |
 | 5F Business and ML interfaces | Pending |
 | 5G Evaluation, observability and security interfaces | Depends on Batch 4 data and acceptance |
 | 5H Recruiter demonstration and accessibility | Pending |
