@@ -4,7 +4,7 @@ import {Icon} from "./icons";
 
 export type Passage={chunk_id:string;title:string;document_id:string;version:number;format?:string;department?:string;provenance:{sources:{locator:string}[]};content:string;rank?:number;score?:number;reranking_rank?:number;reranking_score?:number;retrieval_rank?:number;rrf_score?:number;lexical_rank?:number;dense_rank?:number;evidence_id?:string;context_tokens?:number;expanded?:boolean};
 type Model={model:string;revision?:string;dimension?:number};
-export type Trace={model:Model|null;reranker:Model|null;effective_mode:string;results:Passage[];lexical_results:Passage[];dense_results:Passage[];reranked_results:Passage[];evidence:Passage[];context_tokens:number;context_budget:number;timings_ms:Record<string,number>;context_omissions:{chunk_id?:string;reason?:string}[]};
+export type Trace={model:Model|null;reranker:Model|null;effective_mode:string;results:Passage[];lexical_results:Passage[];dense_results:Passage[];reranked_results:Passage[];evidence:Passage[];context_tokens:number;context_budget:number;timings_ms:Record<string,number>;context_tokenizer?:{model:string;revision?:string;method?:string}|null;context_omissions:{chunk_id?:string;reason?:string}[]};
 type Stage="lexical"|"dense"|"fusion"|"rerank"|"evidence";
 type Lane={id:Stage;title:string;items:Passage[];enabled:boolean;timing?:number;scoreLabel:string};
 const identity=(p:Passage)=>JSON.stringify([p.document_id,p.version,p.chunk_id]);
@@ -13,7 +13,7 @@ const score=(n?:number)=>typeof n==="number"&&Number.isFinite(n)?n.toFixed(3):"�
 const pathLabel=(s:Stage)=>({lexical:"BM25",dense:"Semantic",fusion:"Retrieval",rerank:"Rerank",evidence:"Evidence"}[s]);
 function rankedValue(p:Passage,s:Stage,i:number){return s==="rerank"?p.reranking_rank??i+1:s==="evidence"?i+1:p.rank??i+1}
 function stageScore(p:Passage,s:Stage){return s==="rerank"?score(p.reranking_score):s==="evidence"?(p.context_tokens==null?"—":p.context_tokens+" tok"):score(p.score)}
-export function RetrievalCanvas({trace,question,wallMs}:{trace:Trace;question:string;wallMs:number|null}){
+export function RetrievalCanvas({trace,question,wallMs,onOpenSource}:{trace:Trace;question:string;wallMs:number|null;onOpenSource?:(p:Passage)=>void}){
  const lanes=useMemo<Lane[]>(()=>{
   const mode=trace.effective_mode;
   return [
@@ -107,7 +107,7 @@ export function RetrievalCanvas({trace,question,wallMs}:{trace:Trace;question:st
     {selected.expanded&&<small>Context expanded to source parent.</small>}
     {omissions.map((o,i)=><small className="omission-note" key={i}>{o.reason?.replaceAll("_"," ")??"Omission reported"}</small>)}
     <div className="excerpt-heading"><span>Source excerpt</span></div><div className="canvas-excerpt" tabIndex={0}>{selected.content}</div>
-    <small>Ranking scores are method-specific, not answer confidence.</small></>:<p className="muted">No candidates returned for this query.</p>}
+    {onOpenSource&&<button className="secondary" type="button" onClick={()=>onOpenSource(selected)}>Open source version</button>}<small>Ranking scores are method-specific, not answer confidence.</small></>:<p className="muted">No candidates returned for this query.</p>}
    </aside>
   </div>
   <div className="trace-system"><div><small>Embedding model</small><strong>{trace.model?.model??"Not used"}</strong></div><div><small>Cross-encoder</small><strong>{trace.reranker?.model??"Not used"}</strong></div><div><small>Context omissions</small><strong>{trace.context_omissions.length}</strong></div><div><small>Execution scope</small><strong>Retrieval only · no answer generated</strong></div></div>

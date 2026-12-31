@@ -1,5 +1,14 @@
 # Stratum Project State
 
+## Batch 5D core acceptance checkpoint — 2026-12-31
+
+Baseline GitHub main 507b346 (Batch 5C core acceptance). Reconciles existing
+5X.2/5X.3 visualization with bounded retrieval configuration, historical/date
+scope, evidence allocation and recorded omission diagnostics, paired settings
+comparison and exact-version source handoff. No backend change or hosted
+generation. See docs/BATCH5_RETRIEVAL_DIAGNOSTICS.md. WSL build, TypeScript, data tests and core visual acceptance passed; prior full browser regression and live successful citation
+acceptance remain open. Next: 5E then 5F–5I, before Batch 4 and Batch 6.
+
 ## Batch 5C core acceptance checkpoint — 2026-12-31
 
 Baseline GitHub main 44092e6. Screenshot confirms browser PDF raster preview
