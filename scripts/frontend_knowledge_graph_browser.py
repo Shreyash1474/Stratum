@@ -2,6 +2,7 @@
 import argparse, os
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
+from library_fixture import fixture_library
 from playwright.sync_api import sync_playwright, expect
 from frontend_retrieval_canvas_browser import USER
 
@@ -21,6 +22,7 @@ def run(base,screenshots):
     def route(r):
         parsed=urlparse(r.request.url);path=parsed.path.split("/api/v1",1)[1]
         if path=="/auth/me":r.fulfill(json=USER)
+        elif path=="/documents/library":r.fulfill(json=fixture_library(docs,parse_qs(parsed.query)))
         elif path=="/documents":r.fulfill(json=docs)
         elif path=="/conversations":r.fulfill(json=[])
         elif path=="/agent/executions":r.fulfill(json={"items":[]})

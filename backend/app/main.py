@@ -11,7 +11,7 @@ from uuid import UUID, uuid4
 from urllib.parse import quote
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError, VerificationError, InvalidHashError
-from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi import Cookie, Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile, Query
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, EmailStr, Field
@@ -354,6 +354,23 @@ def listing(limit: int=50,offset: int=0,user=Depends(principal)):
             FROM documents d WHERE """+owns_or_granted()+" ORDER BY d.created_at DESC,d.id LIMIT :limit OFFSET :offset"),
             {"org":user["organization_id"],"uid":user["user_id"],"limit":limit,"offset":offset}).mappings()]
 
+@app.get("/api/v1/documents/library")
+def document_library(q: str=Query("",max_length=255),format: str="",department: str="",
+        stage: str="all",scope: str="",category: str="",version: int|None=Query(None,ge=1),
+        uploaded_from: date|None=None,sort: str="recent",limit: int=Query(10,ge=1,le=100),
+        offset: int=Query(0,ge=0,le=2147483647),user=Depends(principal)):
+    from app.document_library import library,CATEGORIES,SORTS
+    if (format not in ("","pdf","docx","xlsx","csv","txt","md","html")
+        or department not in DEPARTMENTS|{""}
+        or stage not in ("all","ingestion","chunking","indexing","ready","failed","in_progress")
+        or scope not in ("","organization","private")
+        or category not in ("","unclassified",*CATEGORIES) or sort not in SORTS):
+        raise HTTPException(422,"Invalid library filter")
+    with Session() as db:
+        return library(db,owns_or_granted(),user,q=q.strip(),format=format,department=department,
+            stage=stage,scope=scope,category=category,version=version,uploaded_from=uploaded_from,
+            sort=sort,limit=limit,offset=offset)
+
 @app.get("/api/v1/documents/{doc_id}")
 def detail(doc_id: UUID,user=Depends(principal)):
     with Session() as db:
@@ -378,6 +395,27 @@ def download_document(doc_id: UUID,user=Depends(principal)):
     return Response(content=data,media_type="application/octet-stream",headers={
         "Content-Disposition":"attachment; filename*=UTF-8''"+quote(row["filename"],safe=""),
         "Cache-Control":"no-store","X-Content-Type-Options":"nosniff"})
+
+@app.get("/api/v1/documents/{doc_id}/pdf-preview")
+def pdf_preview(doc_id: UUID,page: int=Query(1,ge=1,le=500),user=Depends(principal)):
+    from app.pdf_preview import render_pdf_page,PreviewError
+    with Session() as db:
+        row=owned(db,doc_id,user)
+        if row["format"]!="pdf":raise HTTPException(422,"PDF documents only")
+        try:
+            data=read_document_object(row["storage_driver"],user["organization_id"],doc_id)
+        except Exception:
+            raise HTTPException(503,"Original document unavailable")
+        if len(data)!=row["size_bytes"] or hashlib.sha256(data).hexdigest()!=row["sha256"]:
+            raise HTTPException(503,"Original document failed integrity verification")
+    try:
+        pages,png=render_pdf_page(data,page)
+    except PreviewError as exc:
+        raise HTTPException(exc.status,str(exc)) from None
+    # Recheck authorization after rendering, including concurrent revocation.
+    with Session() as db:
+        owned(db,doc_id,user)
+    return Response(content=png,media_type="image/png",headers={"X-Stratum-PDF-Pages":str(pages)})
 
 @app.get("/api/v1/documents/{doc_id}/sections")
 def sections(doc_id: UUID,limit: int=50,offset: int=0,user=Depends(principal)):

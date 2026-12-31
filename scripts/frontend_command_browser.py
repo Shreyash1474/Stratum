@@ -1,7 +1,8 @@
 """Browser acceptance using fictional API fixtures only; no real backend or hosted requests."""
-import argparse, os
+import argparse, os, base64
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
+from library_fixture import fixture_library
 from playwright.sync_api import sync_playwright, expect
 
 def run(base, screenshots):
@@ -11,17 +12,21 @@ def run(base, screenshots):
         status="processing" if stage=="ingestion" else "ready"
         return {"id":f"doc-{i}","filename":f"Fictional document {i:03d}.{kind}","size_bytes":2048,"created_at":"2026-12-21T12:00:00Z","department":dept,"format":kind,"status":status,"version":2 if i%2 else 1,"visibility":"private" if i%2 else "organization","can_manage":i%2==0,"chunk_status":"pending" if stage in {"ingestion","chunking"} else "ready","chunk_count":3 if stage not in {"ingestion","chunking"} else 0,"chunk_strategy":"structural","index_status":"failed" if stage=="failed" else "ready" if stage=="ready" else "pending","index_count":3 if stage=="ready" else 0}
     docs=[doc(0,"ready"),doc(1,"failed","csv"),doc(2,"ingestion","txt","HR"),doc(3,"chunking","docx","HR"),doc(4,"indexing","xlsx")]+[doc(i,"ready") for i in range(5,101)]
+    docs[-1]["effective_category"]="supplier_agreement";docs[-1]["classification_reviewed"]=True
     requests=[]
     def handle(route):
         parsed=urlparse(route.request.url); path=parsed.path.split("/api/v1",1)[1];q=parse_qs(parsed.query);requests.append((path,route.request.method,q))
         if path=="/auth/me":route.fulfill(json=user)
         elif path=="/documents" and route.request.method=="POST":route.fulfill(status=409,json={"detail":"Identical document already uploaded or version conflict"})
+        elif path=="/documents/library":route.fulfill(json=fixture_library(docs,q))
         elif path=="/documents":
             offset=int(q.get("offset",[0])[0]);route.fulfill(json=docs[offset:offset+100])
         elif path=="/conversations":route.fulfill(json=[{"id":"conversation-1","title":"Fictional supplier question","updated_at":"2026-12-21T12:00:00Z"}])
         elif path=="/agent/executions":route.fulfill(json={"items":[{"id":"job-1","tool_name":"financial_analysis","status":"completed","created_at":"2026-12-21T12:00:00Z"}],"has_more":False})
         elif path=="/models/status":route.fulfill(json={"configured":True,"model":"fixture-model","provider":"fixture-provider","external":True})
         elif path.count("/")==2 and path.startswith("/documents/"):route.fulfill(json={**next(d for d in docs if d["id"]==path.split("/")[-1]),"section_count":1})
+        elif path.endswith("/pdf-preview"):
+            route.fulfill(body=base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aG6kAAAAASUVORK5CYII="),content_type="image/png",headers={"X-Stratum-PDF-Pages":"2"})
         elif path.endswith("/sections"):route.fulfill(json=[{"position":0,"locator":"Page 1","content":"Fictional extracted evidence."}])
         else:route.fulfill(status=404,json={"detail":"Fixture route unavailable"})
     with sync_playwright() as pw:
@@ -60,15 +65,28 @@ def run(base, screenshots):
         page.get_by_role("button",name="Grid",exact=True).click()
         page.get_by_role("button",name="Fictional document 000.pdf",exact=False).click()
         expect(page.get_by_text("Fictional extracted evidence.")).to_be_visible()
+        page.get_by_role("button",name="PDF preview",exact=True).click()
+        expect(page.get_by_alt_text("PDF page 1")).to_be_visible()
+        page.get_by_role("button",name="Next page",exact=True).click()
+        expect(page.get_by_alt_text("PDF page 2")).to_be_visible()
+        expect(page.get_by_role("button",name="Next page",exact=True)).to_be_disabled()
+        page.get_by_role("button",name="Source sections").click()
         page.get_by_role("button",name="Table",exact=True).click()
         page.get_by_label("Search filenames").fill("")
         page.get_by_label("File type",exact=False).select_option("csv")
         expect(page.get_by_role("button",name="Fictional document 001.csv",exact=False)).to_be_visible()
         page.get_by_role("button",name="Clear filters").click()
-        page.get_by_role("button",name="Next batch",exact=True).click()
+        page.get_by_label("Search filenames").fill("document 100")
         expect(page.get_by_role("button",name="Fictional document 100.pdf",exact=False)).to_be_visible()
-        assert any(x[2].get("offset")==["100"] for x in requests)
-        page.get_by_role("button",name="Earlier batch").click()
+        expect(page.get_by_text("1–1 of 1 matching · 101 accessible")).to_be_visible()
+        page.get_by_role("button",name="Clear filters").click()
+        page.get_by_label("Classification").select_option("supplier_agreement")
+        expect(page.get_by_role("button",name="Fictional document 100.pdf",exact=False)).to_be_visible()
+        page.get_by_role("button",name="Clear filters").click()
+        expect(page.get_by_text("1–10 of 101 matching · 101 accessible")).to_be_visible()
+        page.locator(".library-pagination").get_by_role("button",name="Next").click()
+        expect(page.get_by_text("11–20 of 101 matching · 101 accessible")).to_be_visible()
+        page.locator(".library-pagination").get_by_role("button",name="Previous").click()
         expect(page.get_by_role("button",name="Fictional document 000.pdf",exact=False)).to_be_visible()
         page.get_by_label("Choose documents").set_input_files([{"name":"invalid.exe","mimeType":"application/octet-stream","buffer":b"bad"},{"name":"fiction.txt","mimeType":"text/plain","buffer":b"fixture"}])
         expect(page.get_by_text("invalid.exe: Unsupported file type")).to_be_visible()

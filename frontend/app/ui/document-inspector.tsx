@@ -2,13 +2,14 @@
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {api,apiFetch,ApiError} from "./api";
 import {fileAccept,fileIssue,formatDate,formatSize,stageOf} from "./document-state";
+import {PdfPreview} from "./pdf-preview";
 import type {Doc,Section,Chunk} from "./types";
 
 type Detail=Doc&{section_count:number};
 type Version={id:string;filename:string;version:number;status:string;created_at:string};
 type Grant={user_id:string;email:string};
-type Tab="sections"|"chunks"|"versions"|"access"|"operations";
-const tabs:[Tab,string][]=[["sections","Source sections"],["chunks","Inspect chunks"],["versions","Versions"],["access","Access"],["operations","Operations"]];
+type Tab="pdf"|"sections"|"chunks"|"versions"|"access"|"operations";
+const tabs:[Tab,string][]=[["sections","Source sections"],["pdf","PDF preview"],["chunks","Inspect chunks"],["versions","Versions"],["access","Access"],["operations","Operations"]];
 const denied=(e:unknown)=>e instanceof ApiError&&[401,403,404].includes(e.status);
 const message=(e:unknown)=>e instanceof Error?e.message:"Request failed";
 const json=(data:unknown)=>({method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});
@@ -52,7 +53,7 @@ function InspectorBody({doc,busy,onSelect,onClose,onDenied,onChanged}:{doc:Detai
  useEffect(()=>{
   const ctrl=new AbortController();
   setReadError("");setLoading(false);setSections([]);setChunks([]);setTotal(0);setVersions([]);setGrants([]);
-  if((tab==="sections"&&unavailable)||(tab==="chunks"&&chunksUnavailable)||(tab==="access"&&!doc.can_manage)||tab==="operations")return;
+  if((tab==="sections"&&unavailable)||(tab==="chunks"&&chunksUnavailable)||(tab==="access"&&!doc.can_manage)||tab==="operations"||tab==="pdf")return;
   setLoading(true);
   async function load(){
    try{
@@ -101,9 +102,10 @@ function InspectorBody({doc,busy,onSelect,onClose,onDenied,onChanged}:{doc:Detai
   <dl className="document-meta"><dt>File size</dt><dd>{formatSize(doc.size_bytes)}</dd><dt>Uploaded</dt><dd>{formatDate(doc.created_at)}</dd><dt>Department</dt><dd>{doc.department}</dd><dt>Processing stage</dt><dd>{stageOf(doc)}</dd><dt>Extracted sections</dt><dd>{doc.section_count}</dd><dt>Retrieval chunks</dt><dd>{doc.chunk_count}</dd><dt>Indexed vectors</dt><dd>{doc.index_count}</dd></dl>
   <div className="doc-pipeline" aria-label="Document processing states">{[["Parsing",doc.status,doc.error],["Chunking",doc.chunk_status,doc.chunk_error],["Vector index",doc.index_status,doc.index_error]].map(([label,status,issue])=><div key={label}><small>{label}</small><strong className={status==="failed"?"doc-failed":""}>{status}</strong>{issue&&<small role="alert">{issue}</small>}</div>)}</div>
   <div className="actions"><button className="secondary" disabled={disabled} onClick={download}>Download original</button><small>Exact version · attachment</small></div>
-  <div className="doc-tabs" aria-label="Document inspection views">{tabs.filter(([id])=>id!=="operations"||doc.can_manage).map(([id,label])=><button key={id} className={tab===id?"active":"secondary"} aria-pressed={tab===id} disabled={disabled} onClick={()=>selectTab(id)}>{label}</button>)}</div>
+  <div className="doc-tabs" aria-label="Document inspection views">{tabs.filter(([id])=>(id!=="operations"||doc.can_manage)&&(id!=="pdf"||doc.format==="pdf")).map(([id,label])=><button key={id} className={tab===id?"active":"secondary"} aria-pressed={tab===id} disabled={disabled} onClick={()=>selectTab(id)}>{label}</button>)}</div>
   {error&&<p role="alert" className="error">{error}</p>}{info&&<p role="status" className="info">{info}</p>}
   {loading?<p role="status" className="muted">Loading {tab}…</p>:readError?<p role="alert" className="error">{readError} <button className="secondary" onClick={()=>setEpoch(v=>v+1)}>Retry read</button></p>:<>
+  {tab==="pdf"&&<PdfPreview path={path} onDenied={onDenied}/>}
   {tab==="sections"&&(unavailable?<p className="muted">Source sections become available after successful parsing.</p>:<>
    <p className="muted">Parsed source preview · v{doc.version}. Original layout may differ.</p>
    {!sections.length&&<p className="muted">No extracted sections on this page.</p>}

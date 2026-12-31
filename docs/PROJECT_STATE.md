@@ -1,5 +1,14 @@
 # Stratum Project State
 
+## Batch 5B.3 core acceptance checkpoint — 2026-12-31
+
+Baseline GitHub main 5ca1d51. Corpus-wide ACL-scoped library query and
+aggregate counts, effective classification filtering, deterministic pagination,
+and bounded exact-version PDF raster preview prepared. Existing list API and
+Obsidian/Copper interface preserved. PDF raster preview substitutes for PDF.js;
+no text-layer or interactive annotations. WSL database and API acceptance passed; table/grid and source inspection visually verified. Full browser acceptance pending. See docs/BATCH5_LIBRARY_SCALE.md. After acceptance, reconcile 5C–5E
+and finish 5F–5I before resuming Batch 4 and Batch 6.
+
 ## Batch 5B.2 core acceptance checkpoint — 2026-12-31
 
 Baseline: verified GitHub main 4d5c8d3 (Batch 5X.6 partial acceptance).

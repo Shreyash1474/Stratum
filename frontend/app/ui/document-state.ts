@@ -1,5 +1,5 @@
 import type {Doc} from "./types";
-export type DocumentStage="all"|"ingestion"|"chunking"|"indexing"|"ready"|"failed";
+export type DocumentStage="all"|"in_progress"|"ingestion"|"chunking"|"indexing"|"ready"|"failed";
 export const stages=[
  {id:"ingestion",label:"Ingestion",description:"Queued or parsing",icon:"documents"},
  {id:"chunking",label:"Chunking",description:"Preparing retrieval passages",icon:"classification"},
@@ -7,7 +7,7 @@ export const stages=[
  {id:"ready",label:"Index ready",description:"Index status ready",icon:"search"},
  {id:"failed",label:"Needs attention",description:"Failed processing stage",icon:"anomalies"},
 ] as const;
-export function stageOf(d:Doc):Exclude<DocumentStage,"all">{
+export function stageOf(d:Doc):Exclude<DocumentStage,"all"|"in_progress">{
  if([d.status,d.chunk_status,d.index_status].includes("failed"))return "failed";
  if(d.status!=="ready")return "ingestion";
  if(d.chunk_status!=="ready")return "chunking";

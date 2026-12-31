@@ -161,7 +161,7 @@ See BATCH4_SEMANTIC_JUDGE.md for measured results and limitations.
 | Group | Status |
 |---|---|
 | 5A Design system, shell, auth, theme and command palette | Verified — local production build, browser fixtures, WSL build and visual acceptance |
-| 5B Dashboard and document workspace | 5B.1 accepted; 5B.2 lifecycle inspector and live API acceptance passed; corpus-wide filters/counts and PDF layout preview pending |
+| 5B Dashboard and document workspace | 5B.1 accepted; 5B.2 lifecycle inspector and live API acceptance passed; 5B.3 corpus-wide filters/counts and PDF raster preview implemented; WSL database/API and core visual acceptance passed |
 | 5C Knowledge chat and source citation experience | Pending |
 | 5D Retrieval visualization | Pending |
 | 5E Agent visualization | Pending |
@@ -227,7 +227,7 @@ Batch 4 evaluation remains incomplete.
 | Authenticated exact-version original attachment, byte integrity and no-store | Verified — live ACL smoke passed |
 | Read-only management restrictions and access-loss cleanup | Implemented — browser fixture blocked by missing Chromium |
 | Existing retry, delete, chunk and index management | Preserved in operations panel — browser acceptance pending |
-| Server-side library query/filtering, aggregates and classification filters | Pending |
-| PDF.js page-layout preview | Pending — parsed source preview implemented, attachment download separate |
+| Server-side library query/filtering, aggregates and classification filters | 5B.3 verified — WSL PostgreSQL/API acceptance passed |
+| PDF page-layout preview | 5B.3 bounded Poppler raster preview prepared instead of PDF.js — WSL API acceptance passed; browser preview acceptance pending; no interactive text layer |
 
 See BATCH5_DOCUMENT_WORKSPACE.md. Batch 4 and Batch 6 remain open.

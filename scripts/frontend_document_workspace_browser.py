@@ -3,6 +3,7 @@ import argparse
 import os
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
+from library_fixture import fixture_library
 from playwright.sync_api import sync_playwright, expect
 
 def run(base, screenshots):
@@ -18,6 +19,7 @@ def run(base, screenshots):
         u=urlparse(r.request.url);path=u.path.split("/api/v1",1)[1];q=parse_qs(u.query);method=r.request.method
         calls.append((method,path,q))
         if path=="/auth/me":return r.fulfill(json=user)
+        if path=="/documents/library":return r.fulfill(json=fixture_library([d for d in [latest,readonly] if d["id"] not in state["deny"]],q))
         if path=="/documents":return r.fulfill(json=[d for d in [latest,readonly] if d["id"] not in state["deny"]])
         if path=="/conversations":return r.fulfill(json=[])
         if path=="/agent/executions":return r.fulfill(json={"items":[]})
