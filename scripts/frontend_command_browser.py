@@ -80,7 +80,7 @@ def run(base, screenshots):
         expect(page.get_by_role("button",name="Fictional document 100.pdf",exact=False)).to_be_visible()
         expect(page.get_by_text("1–1 of 1 matching · 101 accessible")).to_be_visible()
         page.get_by_role("button",name="Clear filters").click()
-        page.get_by_label("Classification").select_option("supplier_agreement")
+        page.get_by_role("combobox",name="Classification").select_option("supplier_agreement")
         expect(page.get_by_role("button",name="Fictional document 100.pdf",exact=False)).to_be_visible()
         page.get_by_role("button",name="Clear filters").click()
         expect(page.get_by_text("1–10 of 101 matching · 101 accessible")).to_be_visible()

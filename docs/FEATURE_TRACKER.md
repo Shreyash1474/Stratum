@@ -163,12 +163,12 @@ See BATCH4_SEMANTIC_JUDGE.md for measured results and limitations.
 | 5A Design system, shell, auth, theme and command palette | Verified — local production build, browser fixtures, WSL build and visual acceptance |
 | 5B Dashboard and document workspace | 5B.1 accepted; 5B.2 lifecycle inspector and live API acceptance passed; 5B.3 corpus-wide filters/counts and PDF raster preview implemented; WSL database/API and core visual acceptance passed |
 | 5C Knowledge chat and source citation experience | Scope/history controls, conversation search, robust SSE, privacy status and exact-version citation handoff implemented; WSL build, data tests and core visual acceptance passed; successful live citation acceptance pending |
-| 5D Retrieval visualization | Advanced retrieval tuning, history/date scope, evidence allocation, omission diagnostics, paired configuration comparison and source navigation implemented; WSL build, data tests and core visual acceptance passed; full browser regression pending |
-| 5E Agent visualization | Existing 5X.5 observatory preserved; structured action-bound approval/rejection and exact execution ID navigation core live accepted; range-validation follow-up WSL build, data tests and core visual acceptance passed; full browser regression pending |
-| 5F Business and ML interfaces | Source handoffs, financial defaults, contract assessment filters, flagged review queue and model holdout inspection prepared; local and WSL builds, seven data tests and core manual browser acceptance passed; full automated browser regression pending |
-| 5G Evaluation, observability and security interfaces | Documented retrieval and partial RAGAS snapshot, dataset lineage, authenticated operational probes and owner audit register prepared; local and WSL builds, eight data tests and core manual browser acceptance passed; full automated browser regression and Batch 4 remain open |
-| 5H Recruiter demonstration and accessibility | Core live acceptance passed; full browser regression pending |
-| 5I Optimization and final acceptance | Pending |
+| 5D Retrieval visualization | Advanced retrieval tuning, history/date scope, evidence allocation, omission diagnostics, paired configuration comparison and source navigation implemented; WSL build, data tests and core visual acceptance passed; full browser regression passed (13/13 aggregate suite) |
+| 5E Agent visualization | Existing 5X.5 observatory preserved; structured action-bound approval/rejection and exact execution ID navigation core live accepted; range-validation follow-up WSL build, data tests and core visual acceptance passed; full browser regression passed (13/13 aggregate suite) |
+| 5F Business and ML interfaces | Source handoffs, financial defaults, contract assessment filters, flagged review queue and model holdout inspection prepared; local and WSL builds, seven data tests and core manual browser acceptance passed; full automated browser regression passed (13/13 aggregate suite) |
+| 5G Evaluation, observability and security interfaces | Documented retrieval and partial RAGAS snapshot, dataset lineage, authenticated operational probes and owner audit register prepared; local and WSL builds, eight data tests and core manual browser acceptance passed; full automated browser regression passed; Batch 4 remains open |
+| 5H Recruiter demonstration and accessibility | Core live acceptance passed; full browser regression passed (13/13 aggregate suite) |
+| 5I Optimization and final acceptance | Accepted — WSL build, TypeScript, ten data suites, complete 13/13 browser regression and nine manual acceptance checks passed |
 
 Batch 4 remains open at 4B.4B partial (16/20 metrics); do not
 mark completed. See BATCH5_FRONTEND_SHELL.md.
@@ -195,15 +195,15 @@ mark completed. See BATCH5_FRONTEND_SHELL.md.
 | Exact business label grouping and occurrence links | Local browser fixture verified |
 | Graph review filters, scope and authorized source navigation | Local browser fixture verified |
 | Semantic relationship extraction and entity resolution | Not implemented |
-| 5X.5 Workflow Observatory | Core verified — local build, trace tests and live execution inspection; automated browser regression pending |
+| 5X.5 Workflow Observatory | Core verified — local build, trace tests and live execution inspection; automated browser regression passed |
 | Recorded node-entry path and elapsed-time inspector | Implemented — unit-tested data semantics |
-| Checkpoint states, pagination and confirmed cancellation | Implemented — browser fixture execution pending |
+| Checkpoint states, pagination and confirmed cancellation | Implemented — browser fixture verified |
 | Live trace streaming, failed-node timing and retry sequence | Not implemented |
 | 5X.6 Interactive Evidence Investigation | WSL build, TypeScript and data tests passed; partial live acceptance verified |
 | Recorded claims, citation identity and supplied passage mapping | Implemented — data tests passed |
-| Authorized source preview and query-only canvas handoff | Implemented — successful citation preview and automated browser verification pending |
+| Authorized source preview and query-only canvas handoff | Implemented — automated browser verification passed; successful live citation preview remains pending |
 | Semantic entailment verification | Not claimed |
-| Remaining Batch 5 acceptance | Pending |
+| Remaining Batch 5 acceptance | Defined frontend scope accepted; specialist outstanding checks separately tracked |
 
 Batch 4 evaluation remains incomplete.
 
@@ -225,9 +225,9 @@ Batch 4 evaluation remains incomplete.
 | Version history and latest-accessible version upload navigation | Implemented — live acceptance pending |
 | Owner-only explicit grant list and family grant/revoke | Verified — live ACL smoke passed |
 | Authenticated exact-version original attachment, byte integrity and no-store | Verified — live ACL smoke passed |
-| Read-only management restrictions and access-loss cleanup | Implemented — browser fixture blocked by missing Chromium |
-| Existing retry, delete, chunk and index management | Preserved in operations panel — browser acceptance pending |
+| Read-only management restrictions and access-loss cleanup | Implemented — browser fixture verified in WSL Chromium |
+| Existing retry, delete, chunk and index management | Preserved in operations panel — complete browser fixture regression passed; specialist live checks separately tracked |
 | Server-side library query/filtering, aggregates and classification filters | 5B.3 verified — WSL PostgreSQL/API acceptance passed |
-| PDF page-layout preview | 5B.3 bounded Poppler raster preview prepared instead of PDF.js — WSL API acceptance and browser raster page rendering observed; full browser regression pending; no interactive text layer |
+| PDF page-layout preview | 5B.3 bounded Poppler raster preview prepared instead of PDF.js — WSL API acceptance and browser raster page rendering observed; full browser regression passed; no interactive text layer |
 
 See BATCH5_DOCUMENT_WORKSPACE.md. Batch 4 and Batch 6 remain open.

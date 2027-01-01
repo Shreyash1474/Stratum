@@ -27,15 +27,19 @@ export async function apiFetch(path:string,init:RequestInit={}):Promise<Response
 }
 export async function api<T=unknown>(path:string,init:RequestInit={}):Promise<T>{
   // Bound JSON requests; streaming and downloads use apiFetch with caller cancellation.
+  const scope=sessionController;
   const timeout=AbortSignal.timeout(120_000);
   const signal=init.signal?AbortSignal.any([init.signal,timeout]):timeout;
   const r=await apiFetch(path,{...init,signal});
   if(!r.ok){
     const data:unknown=await r.json().catch(()=>null);
+    if(scope.signal.aborted)throw new DOMException("Session changed","AbortError");
     const detail=data&&typeof data==="object"&&"detail" in data?data.detail:undefined;
     throw new ApiError(r.status,typeof detail==="string"?detail:"Request failed ("+r.status+")");
   }
-  return r.json() as Promise<T>;
+  const data=await r.json() as T;
+  if(scope.signal.aborted)throw new DOMException("Session changed","AbortError");
+  return data;
 }
 
 export const SESSION_CHANGE_KEY="stratum-session-change";

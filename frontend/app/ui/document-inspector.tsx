@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {api,apiFetch,ApiError} from "./api";
+import {retainEqualSnapshot,observeVisibleRefresh} from "./refresh-data";
 import {fileAccept,fileIssue,formatDate,formatSize,stageOf} from "./document-state";
 import {PdfPreview} from "./pdf-preview";
 import type {Doc,Section,Chunk} from "./types";
@@ -26,13 +27,12 @@ export function DocumentInspector({id,busy,onSelect,onClose,onChanged}:{id:strin
     const result=await api<Detail>("/documents/"+encodeURIComponent(id),{signal:ctrl.signal});
     if(!active||ctrl.signal.aborted)return;
     if(result.id!==id)throw new Error("Unexpected document identity");
-    setDoc(result);setError("");
+    setDoc(previous=>retainEqualSnapshot(previous,result));setError("");
    }catch(e){if(active&&!ctrl.signal.aborted){setDoc(null);setError(denied(e)?"Document is no longer accessible.":message(e))}}
    finally{if(request.current===ctrl)request.current=null}
   }
-  void load();const tick=()=>{if(document.visibilityState==="visible")void load()};
-  const timer=setInterval(tick,5000);window.addEventListener("focus",tick);
-  return()=>{active=false;clearInterval(timer);window.removeEventListener("focus",tick);request.current?.abort();request.current=null};
+  void load();const stop=observeVisibleRefresh(()=>void load());
+  return()=>{active=false;stop();request.current?.abort();request.current=null};
  },[id,revision]);
  function invalidate(){request.current?.abort();request.current=null;setDoc(null);setError("Document access changed. Refresh to recheck.");}
  return <section className="panel doc-inspector" aria-label="Document source inspector">

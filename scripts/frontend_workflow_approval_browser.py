@@ -50,7 +50,7 @@ def run(base):
         page=browser.new_page(viewport={"width":1440,"height":1000})
         page.set_default_timeout(10000);errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
         page.route("**/api/v1/**",route);page.goto(base)
-        page.get_by_role("button",name="Financial intelligence",exact=True).click()
+        page.get_by_role("navigation",name="Workspace navigation").get_by_role("button",name="Financial intelligence",exact=True).click()
         page.get_by_label("Workbook or CSV").select_option(doc["id"])
         page.get_by_label("Last column",exact=True).fill("6")
         expect(page.get_by_role("button",name="Inspect table",exact=True)).to_be_disabled()
@@ -81,7 +81,7 @@ def run(base):
         expect(detail.get_by_role("alert")).to_be_visible()
         expect(detail.get_by_text(id,exact=True)).to_have_count(0)
         state["deny"]=False;state["mismatch"]=True
-        page.get_by_role("button",name="Financial intelligence",exact=True).click()
+        page.get_by_role("navigation",name="Workspace navigation").get_by_role("button",name="Financial intelligence",exact=True).click()
         page.get_by_label("Workbook or CSV").select_option(doc["id"])
         page.get_by_label("Last row",exact=True).fill("40")
         page.get_by_role("button",name="Inspect table",exact=True).click()

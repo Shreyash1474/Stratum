@@ -403,3 +403,29 @@ starting with remaining document workspace functionality.
 ## Batch 5H demonstration and accessibility
 
 Authenticated guide with six real-workspace handoffs, query-only retrieval preparation, code map and targeted keyboard/responsive improvements. No automatic inference or simulated results. See docs/BATCH5_DEMO_ACCESSIBILITY.md. WSL build, nine automated data-test suites and core live acceptance passed. Full browser regression remains pending.
+
+## Batch 5I frontend optimization and acceptance
+
+Lazy document-specific modules, unchanged-snapshot reuse, visible refresh, session-body race guard and workspace render recovery implemented. Unified thirteen-suite browser runner and ten data suites prepared. See docs/BATCH5_FINAL_ACCEPTANCE.md. WSL build, TypeScript, ten data suites, complete 13/13 browser regression and nine manual acceptance checks passed. Batch 5 defined frontend scope accepted; Batch 4 and deployment remain open.
+
+
+## Final Batch 5 acceptance — 2027-01-02
+
+Batch 5A through 5I and the Batch 5X signature-interface
+workstream are accepted within the defined frontend scope.
+
+- Automated data suites: 10/10 passed.
+- Complete browser regression: 13/13 passed.
+- Manual frontend acceptance: 9/9 passed.
+- Retrieval canvas duplicate-key defect corrected and verified.
+- Existing authentication, privacy and authorization boundaries
+  remain preserved by the tested frontend workflows.
+
+Remaining roadmap:
+
+- Batch 4: complete outstanding evaluation and assurance work.
+- Batch 6: production deployment and infrastructure hardening.
+- Batch 7: codebase mastery, independent coding and interview preparation.
+
+Successful specialist live citation and remaining document
+lifecycle checks are tracked separately where applicable.

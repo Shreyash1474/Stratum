@@ -35,7 +35,7 @@ def run(base):
         page.route("**/api/v1/**",route);page.goto(base)
         page.get_by_role("button",name="Evaluation evidence",exact=True).click()
         expect(page.get_by_text("16 / 20",exact=True)).to_be_visible()
-        page.get_by_label("Cutoff",exact=True).select_option("10")
+        page.get_by_role("combobox",name="Cutoff").select_option("10")
         expect(page.get_by_text("Recorded held-out rankings at K = 10",exact=True)).to_be_visible()
         page.get_by_label("Rank metric").select_option("recall")
         expect(page.get_by_label("Selected ranking metric").get_by_text("0.994",exact=True)).to_be_visible()

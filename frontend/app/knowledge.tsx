@@ -1,7 +1,8 @@
 "use client";
 import {api,apiFetch,ApiError} from "./ui/api";
-import {useEffect,useRef,useState,type FormEvent} from "react";
+import {useEffect,useRef,useState,useReducer,type FormEvent} from "react";
 import {ReportExports} from "./reports";
+import {retrievalLifecycle,initialRetrievalState} from "./ui/retrieval-lifecycle";
 import {RetrievalDiagnostics} from "./ui/retrieval-diagnostics";
 import {defaultTuning,requestFor,validateRun,type Tuning} from "./ui/retrieval-run-data";
 import {RetrievalCanvas,type Trace} from "./ui/retrieval-canvas";
@@ -47,10 +48,13 @@ function PassageCard({p,kind,onOpenSource}:{p:Passage;kind:string;onOpenSource?:
 export function SearchStudio({initialQuery="",onOpenSource}:{initialQuery?:string;onOpenSource?:(p:Passage)=>void}){
  const [q,setQ]=useState(initialQuery),[dept,setDept]=useState(""),[format,setFormat]=useState(""),[mode,setMode]=useState("hybrid_rerank"),[k,setK]=useState(5);
  const [tuning,setTuning]=useState<Tuning>(defaultTuning),[includeHistory,setIncludeHistory]=useState(false),[createdAfter,setCreatedAfter]=useState(""),[createdBefore,setCreatedBefore]=useState("");
- const [trace,setTrace]=useState<Trace|null>(null),[tab,setTab]=useState("rerank"),[busy,setBusy]=useState(false),[error,setError]=useState(""),[display,setDisplay]=useState<"canvas"|"list"|"compare">("canvas");
- const [runQuery,setRunQuery]=useState(""),[wallMs,setWallMs]=useState<number|null>(null),[runId,setRunId]=useState(0);
- const [currentRun,setCurrentRun]=useState<RetrievalRun|null>(null),[baseline,setBaseline]=useState<RetrievalRun|null>(null);
- const abort=useRef<AbortController|null>(null);
+ const [state,dispatch]=useReducer(retrievalLifecycle,initialRetrievalState);
+ const [tab,setTab]=useState("rerank"),[display,setDisplay]=useState<"canvas"|"list"|"compare">("canvas");
+ const [baseline,setBaseline]=useState<RetrievalRun|null>(null);
+ const currentRun=state.phase==="completed"?state.run:null,trace=currentRun?.trace??null;
+ const busy=state.phase==="pending",error=state.phase==="failed"?state.error:"";
+ const runQuery=currentRun?.config.query??"",wallMs=currentRun?.wallMs??null,runId=state.id;
+ const abort=useRef<AbortController|null>(null),sequence=useRef(0);
  useEffect(()=>()=>abort.current?.abort(),[]);
  const formConfig:RunConfig={query:q.trim(),mode,department:dept,format,topK:k,tuning,includeHistory,createdAfter,createdBefore};
  const validation=validateRun(formConfig);
@@ -60,12 +64,26 @@ export function SearchStudio({initialQuery="",onOpenSource}:{initialQuery?:strin
  function clearBaseline(){setBaseline(null);if(display==="compare")setDisplay("canvas")}
  function restoreBaseline(){if(baseline){setQ(baseline.config.query);setDept(baseline.config.department);setFormat(baseline.config.format);setK(baseline.config.topK);setIncludeHistory(baseline.config.includeHistory);setCreatedAfter(baseline.config.createdAfter);setCreatedBefore(baseline.config.createdBefore)}}
  async function run(e:FormEvent){
-  e.preventDefault();if(busy||!q.trim()||validation)return;const ctrl=new AbortController();abort.current?.abort();abort.current=ctrl;const config={...formConfig};setTrace(null);setCurrentRun(null);setBusy(true);setError("");setRunQuery(q.trim());setWallMs(null);const started=performance.now();
-  try{const r=await req<Trace>("/search/context",{...json(requestFor(config)),signal:ctrl.signal});
-   if(!ctrl.signal.aborted){const elapsed=performance.now()-started;setTrace(r);setWallMs(elapsed);setCurrentRun({id:runId+1,config,trace:r,wallMs:elapsed});if(baseline&&sameScope(baseline.config,config))setDisplay("compare");else if(display==="compare")setDisplay("canvas");setTab(r.effective_mode==="lexical"?"lexical":r.effective_mode==="dense"?"dense":r.effective_mode==="hybrid"?"fusion":"rerank");setRunId(v=>v+1);}
-  }catch(e){if(!ctrl.signal.aborted){if(e instanceof ApiError&&(e.status===401||e.status===403)){setBaseline(null);setDisplay("canvas")}setError(e instanceof Error?e.message:"Search failed")}}finally{if(!ctrl.signal.aborted)setBusy(false);}
+  e.preventDefault();if(busy||abort.current||!q.trim()||validation)return;
+  const ctrl=new AbortController(),id=++sequence.current;abort.current=ctrl;
+  const config={...formConfig,tuning:{...formConfig.tuning}};dispatch({type:"start",id,query:config.query});const started=performance.now();
+  try{
+   const r=await req<Trace>("/search/context",{...json(requestFor(config)),signal:ctrl.signal});
+   if(abort.current!==ctrl||ctrl.signal.aborted)return;
+   const completed:RetrievalRun={id,config,trace:r,wallMs:performance.now()-started};
+   if(baseline&&sameScope(baseline.config,config))setDisplay("compare");else if(display==="compare")setDisplay("canvas");
+   setTab(r.effective_mode==="lexical"?"lexical":r.effective_mode==="dense"?"dense":r.effective_mode==="hybrid"?"fusion":"rerank");
+   dispatch({type:"success",id,run:completed});
+  }catch(e){
+   if(abort.current!==ctrl||ctrl.signal.aborted)return;
+   if(e instanceof ApiError&&(e.status===401||e.status===403)){setBaseline(null);setDisplay("canvas")}
+   dispatch({type:"failure",id,error:e instanceof Error?e.message:"Search failed"});
+  }finally{if(abort.current===ctrl)abort.current=null}
  }
- function cancel(){abort.current?.abort();setBusy(false);setTrace(null);setCurrentRun(null);setError("Stopped waiting for retrieval. The server may still finish the request.");}
+ function cancel(){
+  const ctrl=abort.current;if(!ctrl)return;
+  abort.current=null;ctrl.abort();dispatch({type:"cancel",id:sequence.current});
+ }
  const tabs=trace?[
  ["lexical","BM25",trace.lexical_results],["dense","Semantic",trace.dense_results],["fusion",trace.effective_mode.startsWith("hybrid")?"RRF":"Retrieval",trace.results],["rerank","Reranked",trace.effective_mode==="hybrid_rerank"?trace.reranked_results:[]],["evidence","Evidence",trace.evidence]
  ] as const:[];
@@ -81,10 +99,11 @@ export function SearchStudio({initialQuery="",onOpenSource}:{initialQuery?:strin
  {error&&<p role="alert" className="error">{error}</p>}
  {!trace&&<div className="canvas-idle"><div className="canvas-idle-inner"><div className="idle-orbit"><div className="idle-ring outer"/><div className="idle-ring inner"/><div className="idle-core"><Icon name="models" size={35}/></div><div className="idle-label north"><Icon name="documents"/> Lexical</div><div className="idle-label west"><Icon name="search"/> Semantic</div><div className="idle-label east"><Icon name="workflows"/> Rank fusion</div><div className="idle-label south"><Icon name="contracts"/> Evidence</div></div>
  <h2>{busy?"Retrieval request in progress":"Begin an investigation"}</h2><p>{busy?"Waiting for the authenticated retrieval endpoint. Stages and scores appear only when results arrive.":"Enter a question to map its candidate flow and inspect source passages."}</p>{busy&&<div role="status" className="canvas-wait"><span className="indeterminate"/> Awaiting retrieval trace</div>}<small>Architecture illustration · not live execution data</small></div></div>}
+ {/* Stable, distinct sibling keys prevent orphaned result nodes during view switches. */}
  {trace&&<><div className="canvas-viewbar"><span>Execution result</span><div className="view-switch" aria-label="Retrieval result view"><button type="button" aria-pressed={display==="canvas"} className={display==="canvas"?"active":"secondary"} onClick={()=>setDisplay("canvas")}><Icon name="workflows" size={16}/> Canvas</button><button type="button" aria-pressed={display==="list"} className={display==="list"?"active":"secondary"} onClick={()=>setDisplay("list")}><Icon name="documents" size={16}/> Ranking list</button>{canCompare&&<button type="button" aria-pressed={display==="compare"} className={display==="compare"?"active":"secondary"} onClick={()=>setDisplay("compare")}>Compare</button>}</div></div>
- {display==="compare"&&canCompare&&baseline&&currentRun?<RetrievalComparison key={currentRun.id} baseline={baseline} current={currentRun} onOpenSource={onOpenSource}/>:display!=="list"?<RetrievalCanvas key={runId} trace={trace} question={runQuery} wallMs={wallMs} onOpenSource={onOpenSource}/>:<><div className="panel rag-metrics"><h2>Execution trace</h2><Timing values={trace.timings_ms}/><p className="muted">Embedding: {trace.model?.model??"Not used"} {trace.model?.revision&&" · "+trace.model.revision.slice(0,12)} · Reranker: {trace.reranker?.model??"Not used"}</p><small>Evidence budget: {trace.context_tokens} / {trace.context_budget} tokens · {trace.context_omissions.length} omissions</small></div>
+ {display==="compare"&&canCompare&&baseline&&currentRun?<RetrievalComparison key={"comparison:"+currentRun.id} baseline={baseline} current={currentRun} onOpenSource={onOpenSource}/>:display!=="list"?<RetrievalCanvas key={"canvas:"+runId} trace={trace} question={runQuery} wallMs={wallMs} onOpenSource={onOpenSource}/>:<><div className="panel rag-metrics"><h2>Execution trace</h2><Timing values={trace.timings_ms}/><p className="muted">Embedding: {trace.model?.model??"Not used"} {trace.model?.revision&&" · "+trace.model.revision.slice(0,12)} · Reranker: {trace.reranker?.model??"Not used"}</p><small>Evidence budget: {trace.context_tokens} / {trace.context_budget} tokens · {trace.context_omissions.length} omissions</small></div>
  <div className="panel"><nav className="rag-tabs" aria-label="Ranking stages">{tabs.map(([v,l,items])=><button type="button" key={v} className={tab===v?"rag-tab active":"rag-tab"} onClick={()=>setTab(v)}>{l} <small>{items.length}</small></button>)}</nav><p className="muted">Scores belong to their respective ranking methods, not answer confidence. Candidate lists can exceed top K before context selection.</p>
- {tabs.find(x=>x[0]===tab)?.[2].length===0&&<p className="muted">No results for this stage. Select a compatible strategy or broaden filters.</p>}{tabs.find(x=>x[0]===tab)?.[2].map(p=><PassageCard key={p.chunk_id} p={p} kind={tab} onOpenSource={onOpenSource}/>)}</div></>}{display!=="compare"&&currentRun&&<RetrievalDiagnostics key={currentRun.id} trace={trace} config={currentRun.config} onOpenSource={onOpenSource}/>}</>}
+ {tabs.find(x=>x[0]===tab)?.[2].length===0&&<p className="muted">No results for this stage. Select a compatible strategy or broaden filters.</p>}{tabs.find(x=>x[0]===tab)?.[2].map(p=><PassageCard key={p.chunk_id} p={p} kind={tab} onOpenSource={onOpenSource}/>)}</div></>}{display!=="compare"&&currentRun&&<RetrievalDiagnostics key={"diagnostics:"+currentRun.id} trace={trace} config={currentRun.config} onOpenSource={onOpenSource}/>}</>}
  </section>;
 }
 

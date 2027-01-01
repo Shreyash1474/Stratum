@@ -85,7 +85,7 @@ def run(base):
         page.locator(".rag-turn").first.get_by_role("button",name="Evidence",exact=True).click()
         state["deny"]=True
         inspector.get_by_role("button",name="[1] Supplier agreement.txt",exact=False).click()
-        expect(page.get_by_role("alert")).to_contain_text("Citation access changed")
+        expect(page.get_by_role("alert").filter(has_text="Citation access changed")).to_be_visible()
         expect(page.get_by_text("Annual independent audit required.",exact=False)).to_have_count(0)
         page.get_by_role("button",name="Audit fixture",exact=True).click()
         expect(page.get_by_text("This turn is no longer available",exact=False)).to_be_visible()
@@ -94,7 +94,7 @@ def run(base):
         page.get_by_role("button",name="Knowledge assistant",exact=True).click()
         page.get_by_role("button",name="Audit fixture",exact=True).click()
         page.get_by_text("Retrieval scope",exact=False).click()
-        page.get_by_label("Department",exact=True).select_option("Legal")
+        page.get_by_role("combobox",name="Department").select_option("Legal")
         page.get_by_label("Document format").select_option("pdf")
         page.get_by_label("Top K").select_option("10")
         page.get_by_label("Use previous turns when interpreting this question").uncheck()

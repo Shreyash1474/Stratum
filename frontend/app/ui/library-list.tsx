@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
 import {api} from "./api";
+import {retainEqualSnapshot,observeVisibleRefresh} from "./refresh-data";
 import type {Doc,LibraryResponse,LibrarySummary} from "./types";
 import {Icon} from "./icons";
 import {formatSize,formatDate,stageOf,stages,fileExtensions,type DocumentStage} from "./document-state";
@@ -21,12 +22,11 @@ export function LibraryList({selectedId,stage,setStage,onSelect,busy,revision,on
     if(!Array.isArray(data.items)||!data.summary||!Number.isInteger(data.total))throw new Error("Invalid library response");
     onSummary(data.summary);
     if(page>0&&page*10>=data.total){setPage(Math.max(0,Math.ceil(data.total/10)-1));return}
-    setResult({key,data,error:""});
-   }catch(e){if(!ctrl.signal.aborted){setResult({key,data:null,error:e instanceof Error?e.message:"Request failed"});onSummary(null)}}finally{pending=false}}
+    setResult(previous=>retainEqualSnapshot(previous,{key,data,error:""}));
+   }catch(e){if(!ctrl.signal.aborted){setResult(previous=>retainEqualSnapshot(previous,{key,data:null,error:e instanceof Error?e.message:"Request failed"}));onSummary(null)}}finally{pending=false}}
   const first=setTimeout(()=>void load(),200);
-  const tick=()=>{if(document.visibilityState==="visible")void load()};
-  const timer=setInterval(tick,5000);window.addEventListener("focus",tick);
-  return()=>{ctrl.abort();clearTimeout(first);clearInterval(timer);window.removeEventListener("focus",tick)};
+  const stop=observeVisibleRefresh(()=>void load());
+  return()=>{ctrl.abort();clearTimeout(first);stop()};
  },[key,page,revision,onSummary]);
  function reset(){setQuery("");setType("");setDept("");setScope("");setVersion("");setDate("");setCategory("");setStage("all");setSort("recent");setPage(0);}
  function change(fn:()=>void){fn();setPage(0);}
