@@ -399,3 +399,7 @@ automated browser regression. Preserve privacy enforcement.
 
 Next: resume original Batch 5 frontend requirements,
 starting with remaining document workspace functionality.
+
+## Batch 5H demonstration and accessibility
+
+Authenticated guide with six real-workspace handoffs, query-only retrieval preparation, code map and targeted keyboard/responsive improvements. No automatic inference or simulated results. See docs/BATCH5_DEMO_ACCESSIBILITY.md. WSL build, nine automated data-test suites and core live acceptance passed. Full browser regression remains pending.
