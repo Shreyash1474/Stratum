@@ -10,7 +10,7 @@ def run(base, screenshots):
     assert urlparse(base).hostname in {"localhost","127.0.0.1"}
     user={"user_id":"owner","organization_id":"fixture","organization":"Meridian Demo","email":"owner@example.invalid","role":"owner"}
     def doc(id,name,v,manage=True):
-        return {"id":id,"filename":name,"version":v,"family_id":"family" if manage else "other","format":"txt","size_bytes":5,"created_at":"2026-12-24T12:00:00Z","department":"Legal","visibility":"private","can_manage":manage,"status":"ready","section_count":51 if id=="v2" else 1,"chunk_status":"ready","chunk_count":1,"chunk_strategy":"structural","index_status":"ready","index_count":1}
+        return {"id":id,"filename":name,"version":v,"family_id":"family" if manage else "other","format":"txt","size_bytes":5,"created_at":"2026-12-24T12:00:00Z","department":"Legal","visibility":"private","can_manage":manage,"status":"ready","section_count":51 if id=="v2" else 1,"chunk_status":"ready","chunk_count":1,"chunk_strategy":"structural","index_model":"fixture-embedding","index_revision":"f"*40,"index_status":"ready","index_count":1}
     latest=doc("v2","Policy v2.txt",2);old=doc("v1","Policy v1.txt",1);readonly=doc("read","Shared policy.txt",1,False)
     docs={d["id"]:d for d in [latest,old,readonly]}
     state={"deny":set(),"grants":[{"user_id":"member","email":"member@example.invalid"}]}
@@ -64,6 +64,13 @@ def run(base, screenshots):
         expect(panel.get_by_role("button",name="Next",exact=True)).to_be_disabled()
         panel.get_by_role("button",name="Inspect chunks").click()
         expect(panel.get_by_text("v2 indexed chunk")).to_be_visible()
+        indexing=panel.locator("details.technical-details").filter(has=page.locator("summary",has_text="Indexing configuration"))
+        expect(indexing.get_by_text("fixture-embedding",exact=True)).to_be_hidden()
+        indexing.locator("summary").click()
+        expect(indexing.get_by_text("fixture-embedding",exact=True)).to_be_visible()
+        expect(indexing.get_by_text("f"*40,exact=True)).to_be_visible()
+        indexing.locator("summary").click()
+        expect(indexing.get_by_text("fixture-embedding",exact=True)).to_be_hidden()
         panel.get_by_role("button",name="Versions",exact=True).click()
         expect(panel.get_by_text("Latest accessible",exact=False)).to_be_visible()
         # Historical version is not in the current server list; inspector must load by ID.

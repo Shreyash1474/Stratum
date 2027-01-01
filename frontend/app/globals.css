@@ -677,3 +677,15 @@ button{transition:background .15s,border-color .15s,color .15s}
 .demo-architecture p{margin:5px 0 9px}
 .demo-architecture code{font-size:11px;overflow-wrap:anywhere}
 @container(max-width:800px){.demo-layout{grid-template-columns:minmax(0,1fr)}}
+
+/* Progressive disclosure for diagnostic identifiers; native keyboard semantics. */
+.technical-details{border:1px solid var(--border);border-radius:5px;padding:9px 12px;margin:8px 0;min-width:0}
+.technical-details>summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.technical-details[open]>summary{color:var(--text)}
+.technical-body{display:grid;gap:8px;padding-top:10px;min-width:0}
+.technical-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px 16px;margin:8px 0;min-width:0}
+.technical-fields>div{min-width:0}
+.technical-fields dt{color:var(--muted);font-size:11px;margin-bottom:3px}
+.technical-fields dd{margin:0;overflow-wrap:anywhere;white-space:normal}
+.technical-body ul{margin:0;padding-left:20px}
+.technical-body li{margin:4px 0;overflow-wrap:anywhere}

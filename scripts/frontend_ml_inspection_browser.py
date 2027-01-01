@@ -31,7 +31,7 @@ def run(base):
             for i,score,status in [(31,.8,"pending_review"),(32,.6,"resolved"),(33,.1,"pending_review")]]
     result = {"model_id":"robust_statistics","model_version":"fixture-1","threshold":.5,
               "review_level":"default","total":33,"warmup":30,"scored":3,"flagged":2,"results":rows,
-              "limitations":[],"can_review":True,"source":{"document_id":did,"version":2,"title":doc["filename"],"sha256":"a"*64}}
+              "limitations":["Synthetic training and evaluation; scores are not fraud probabilities.","First 30 rows are history only."],"can_review":True,"source":{"document_id":did,"version":2,"title":doc["filename"],"sha256":"a"*64}}
     source_calls = []
     def route(r):
         u=urlparse(r.request.url);path=u.path.split("/api/v1",1)[1]
@@ -54,6 +54,11 @@ def run(base):
         page.get_by_role("navigation",name="Workspace navigation").get_by_role("button",name="Model registry",exact=True).click()
         matrix=page.locator(".ml-matrix")
         expect(matrix).to_be_visible()
+        metadata=page.locator("details.technical-details").filter(has=page.locator("summary",has_text="Classifier dataset and artifact"))
+        expect(metadata.get_by_text("Model artifact",exact=True)).to_be_hidden()
+        metadata.locator("summary").click()
+        expect(metadata.get_by_text("Model artifact",exact=True)).to_be_visible()
+        metadata.locator("summary").click()
         page.get_by_label("Matrix display").select_option("share")
         expect(matrix.get_by_text("80.0%",exact=True)).to_be_visible()
         page.get_by_label("Evaluation split").select_option("validation")
@@ -64,6 +69,22 @@ def run(base):
         page.get_by_label("Authorized transaction CSV").select_option(did)
         page.get_by_role("button",name="Analyze transactions").click()
         expect(page.get_by_text("2 matching transactions",exact=True)).to_be_visible()
+        expect(page.locator(".technical-fields dd").filter(has_text="Robust Statistics")).to_be_visible()
+        detail=page.locator("details.technical-details").filter(has=page.locator("summary",has_text="Analysis technical details"))
+        expect(detail.get_by_text("fixture-1",exact=True)).to_be_hidden()
+        expect(page.get_by_text("Flags identify transactions for review",exact=False)).to_be_visible()
+        detail.locator("summary").focus()
+        page.keyboard.press("Enter")
+        expect(detail.get_by_text("fixture-1",exact=True)).to_be_visible()
+        page.keyboard.press("Enter")
+        expect(detail.get_by_text("fixture-1",exact=True)).to_be_hidden()
+        methodology=page.locator("details.technical-details").filter(has=page.locator("summary",has_text="Methodology and limitations"))
+        expect(methodology.get_by_text("First 30 rows are history only.",exact=True)).to_be_hidden()
+        methodology.locator("summary").click()
+        expect(methodology.get_by_text("First 30 rows are history only.",exact=True)).to_be_visible()
+        page.set_viewport_size({"width":360,"height":800})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),"Mobile overflow with methodology expanded"
+        page.set_viewport_size({"width":1440,"height":1000})
         page.get_by_role("combobox",name="Review status").select_option("resolved")
         expect(page.get_by_text("1 matching transactions",exact=True)).to_be_visible()
         expect(page.locator("summary").filter(has_text="TX-32")).to_be_visible()

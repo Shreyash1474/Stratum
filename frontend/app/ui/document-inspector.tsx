@@ -1,4 +1,5 @@
 "use client";
+import {TechnicalDetails} from "./technical-details";
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {api,apiFetch,ApiError} from "./api";
 import {retainEqualSnapshot,observeVisibleRefresh} from "./refresh-data";
@@ -113,8 +114,8 @@ function InspectorBody({doc,busy,onSelect,onClose,onDenied,onChanged}:{doc:Detai
    <Pagination page={page} total={doc.section_count} change={n=>{setSections([]);setChunks([]);setLoading(true);setPage(n)}}/>
   </>)}
   {tab==="chunks"&&<><label>Chunk kind<select value={kind} onChange={e=>{setChunks([]);setKind(e.target.value);setPage(0)}}><option value="child">Retrieval</option><option value="parent">Parent</option></select></label>
-   <p className="muted">{doc.chunk_strategy} · {doc.index_model||"No index model reported"} {doc.index_revision&&" · "+doc.index_revision.slice(0,12)}</p>
-   {chunksUnavailable?<p className="muted">Chunks become available when chunking is ready.</p>:<>{!chunks.length&&<p className="muted">No chunks available for this selection.</p>}<div className="doc-content">{chunks.map(c=><article key={c.id}><small>Chunk {c.position+1} · {c.token_count} lexical tokens{c.model_token_count!=null&&" · "+c.model_token_count+" model tokens"} · {c.provenance.sources.map(s=>s.locator).join(", ")}</small><p>{c.content}</p>{c.parent_id&&<small>Parent: {c.parent_id}</small>}</article>)}</div><Pagination page={page} total={total} change={n=>{setSections([]);setChunks([]);setLoading(true);setPage(n)}}/></>}
+   <TechnicalDetails title="Indexing configuration" fields={[["Chunking strategy",doc.chunk_strategy||"Not reported"],["Embedding model",doc.index_model||"No index model reported"],["Index revision",doc.index_revision||"Not reported"]]}/>
+   {chunksUnavailable?<p className="muted">Chunks become available when chunking is ready.</p>:<>{!chunks.length&&<p className="muted">No chunks available for this selection.</p>}<div className="doc-content">{chunks.map(c=><article key={c.id}><small>Chunk {c.position+1} · {c.token_count} lexical tokens{c.model_token_count!=null&&" · "+c.model_token_count+" model tokens"} · {c.provenance.sources.map(s=>s.locator).join(", ")}</small><p>{c.content}</p>{c.parent_id&&<TechnicalDetails title="Parent reference" fields={[["Parent chunk ID",c.parent_id]]}/>}</article>)}</div><Pagination page={page} total={total} change={n=>{setSections([]);setChunks([]);setLoading(true);setPage(n)}}/></>}
   </>}
   {tab==="versions"&&<><h3>Version history</h3><p className="muted">Accessible versions of this document family. Select a version to inspect its own immutable source.</p>
    <div className="doc-version-list">{[...versions].sort((a,b)=>b.version-a.version).map(v=><button key={v.id} className={"doc-version "+(v.id===doc.id?"selected":"secondary")} disabled={disabled||v.id===doc.id} onClick={()=>onSelect(v.id)}><span className="file-mark">v{v.version}</span><span><strong>{v.filename}</strong><small>{formatDate(v.created_at)} · {v.status}{v.id===latest?.id?" · Latest accessible":""}</small></span><small>{v.id===doc.id?"Viewing":"Inspect →"}</small></button>)}</div>

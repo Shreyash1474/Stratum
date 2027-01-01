@@ -1,4 +1,5 @@
 "use client";
+import {TechnicalDetails} from "./ui/technical-details";
 import {apiFetch} from "./ui/api";
 import {useState} from "react";
 import {statusCounts} from "./ui/ml-inspection-data";
@@ -43,7 +44,7 @@ export function ContractStudio({docs,onOpenSource}:{docs:Doc[];onOpenSource?:(id
    <div className="business-table"><table><thead><tr><th>Field</th><th>Assessment</th>{result.documents.map(d=><th key={d.source.document_id}>{d.source.title} · v{d.source.version}<small> · {d.sections_scanned} sections</small></th>)}</tr></thead><tbody>
    {result.comparison.filter(row=>(!assessment||row.status===assessment)&&(showMissing||row.cells.some(c=>c.evidence.length>0))).map(row=><tr key={row.field}><th>{label(row.field)}</th><td>{label(row.status)}</td>{row.cells.map((cell,i)=><td key={i}><small>{label(cell.status)}</small>{cell.evidence.map((e,j)=><details key={j}><summary>{e.value}</summary><p>{e.quote}</p><small>{e.source.title} · v{e.source.version} · {e.source.locator} · line {e.line} · {label(e.method)}</small>{onOpenSource&&available.some(d=>d.id===e.source.document_id&&d.version===e.source.version)&&<button className="secondary" onClick={()=>onOpenSource(e.source.document_id)}>Open source version</button>}</details>)}</td>)}</tr>)}
    </tbody></table></div>
-   {result.limitations.map(l=><p key={l} className="muted">{l}</p>)}<small>Analysis ID: {result.execution_id}</small>
+   {result.limitations.map(l=><p key={l} className="muted">{l}</p>)}<TechnicalDetails title="Analysis reference" fields={[["Analysis ID",result.execution_id],["Model artifact",result.model_usage?.model_version]]}/>
   </section>}
  </section>
 }

@@ -169,6 +169,7 @@ See BATCH4_SEMANTIC_JUDGE.md for measured results and limitations.
 | 5G Evaluation, observability and security interfaces | Documented retrieval and partial RAGAS snapshot, dataset lineage, authenticated operational probes and owner audit register prepared; local and WSL builds, eight data tests and core manual browser acceptance passed; full automated browser regression passed; Batch 4 remains open |
 | 5H Recruiter demonstration and accessibility | Core live acceptance passed; full browser regression passed (13/13 aggregate suite) |
 | 5I Optimization and final acceptance | Accepted — WSL build, TypeScript, ten data suites, complete 13/13 browser regression and nine manual acceptance checks passed |
+| 5J Professional interface content refinement | Accepted — eleven data-test suites, complete 13/13 browser regression and nine visual checks passed |
 
 Batch 4 remains open at 4B.4B partial (16/20 metrics); do not
 mark completed. See BATCH5_FRONTEND_SHELL.md.
