@@ -1,0 +1,319 @@
+{
+  "schema": 1,
+  "baseline": "36461fa",
+  "retrieval": {
+    "dataset": "meridian-sample-v1",
+    "run": "20261219T212736Z-5cf8fe",
+    "source": "docs/evaluation/BATCH2_RESULTS.md",
+    "rows": [
+      {
+        "mode": "lexical",
+        "k": 1,
+        "precision": 0.667,
+        "recall": 0.631,
+        "hit": 0.667,
+        "mrr": 0.667,
+        "ndcg": 0.667,
+        "p50": 39.9,
+        "p95": 115.7
+      },
+      {
+        "mode": "lexical",
+        "k": 3,
+        "precision": 0.316,
+        "recall": 0.842,
+        "hit": 0.872,
+        "mrr": 0.761,
+        "ndcg": 0.783,
+        "p50": 39.9,
+        "p95": 115.7
+      },
+      {
+        "mode": "lexical",
+        "k": 5,
+        "precision": 0.21,
+        "recall": 0.886,
+        "hit": 0.897,
+        "mrr": 0.767,
+        "ndcg": 0.801,
+        "p50": 39.9,
+        "p95": 115.7
+      },
+      {
+        "mode": "lexical",
+        "k": 10,
+        "precision": 0.121,
+        "recall": 0.949,
+        "hit": 0.949,
+        "mrr": 0.775,
+        "ndcg": 0.819,
+        "p50": 39.9,
+        "p95": 115.7
+      },
+      {
+        "mode": "dense",
+        "k": 1,
+        "precision": 0.59,
+        "recall": 0.554,
+        "hit": 0.59,
+        "mrr": 0.59,
+        "ndcg": 0.59,
+        "p50": 90.0,
+        "p95": 287.0
+      },
+      {
+        "mode": "dense",
+        "k": 3,
+        "precision": 0.316,
+        "recall": 0.842,
+        "hit": 0.872,
+        "mrr": 0.718,
+        "ndcg": 0.749,
+        "p50": 90.0,
+        "p95": 287.0
+      },
+      {
+        "mode": "dense",
+        "k": 5,
+        "precision": 0.205,
+        "recall": 0.883,
+        "hit": 0.897,
+        "mrr": 0.724,
+        "ndcg": 0.763,
+        "p50": 90.0,
+        "p95": 287.0
+      },
+      {
+        "mode": "dense",
+        "k": 10,
+        "precision": 0.115,
+        "recall": 0.943,
+        "hit": 0.949,
+        "mrr": 0.732,
+        "ndcg": 0.78,
+        "p50": 90.0,
+        "p95": 287.0
+      },
+      {
+        "mode": "hybrid",
+        "k": 1,
+        "precision": 0.59,
+        "recall": 0.554,
+        "hit": 0.59,
+        "mrr": 0.59,
+        "ndcg": 0.59,
+        "p50": 90.8,
+        "p95": 242.9
+      },
+      {
+        "mode": "hybrid",
+        "k": 3,
+        "precision": 0.308,
+        "recall": 0.803,
+        "hit": 0.821,
+        "mrr": 0.701,
+        "ndcg": 0.732,
+        "p50": 90.8,
+        "p95": 242.9
+      },
+      {
+        "mode": "hybrid",
+        "k": 5,
+        "precision": 0.21,
+        "recall": 0.909,
+        "hit": 0.923,
+        "mrr": 0.726,
+        "ndcg": 0.772,
+        "p50": 90.8,
+        "p95": 242.9
+      },
+      {
+        "mode": "hybrid",
+        "k": 10,
+        "precision": 0.121,
+        "recall": 0.972,
+        "hit": 0.974,
+        "mrr": 0.734,
+        "ndcg": 0.79,
+        "p50": 90.8,
+        "p95": 242.9
+      },
+      {
+        "mode": "hybrid_rerank",
+        "k": 1,
+        "precision": 0.795,
+        "recall": 0.769,
+        "hit": 0.795,
+        "mrr": 0.795,
+        "ndcg": 0.795,
+        "p50": 226.0,
+        "p95": 438.2
+      },
+      {
+        "mode": "hybrid_rerank",
+        "k": 3,
+        "precision": 0.35,
+        "recall": 0.954,
+        "hit": 0.974,
+        "mrr": 0.872,
+        "ndcg": 0.895,
+        "p50": 226.0,
+        "p95": 438.2
+      },
+      {
+        "mode": "hybrid_rerank",
+        "k": 5,
+        "precision": 0.226,
+        "recall": 0.986,
+        "hit": 1.0,
+        "mrr": 0.878,
+        "ndcg": 0.91,
+        "p50": 226.0,
+        "p95": 438.2
+      },
+      {
+        "mode": "hybrid_rerank",
+        "k": 10,
+        "precision": 0.121,
+        "recall": 0.994,
+        "hit": 1.0,
+        "mrr": 0.878,
+        "ndcg": 0.91,
+        "p50": 226.0,
+        "p95": 438.2
+      }
+    ]
+  },
+  "datasets": [
+    {
+      "id": "meridian-sample-v1",
+      "version": 1,
+      "count": 49,
+      "splits": {
+        "development": 7,
+        "held_out": 42
+      },
+      "designation": "synthetic",
+      "review_status": "historical_reviewed_labels",
+      "adapter": "legacy_retrieval",
+      "sha256": "d07e986bc084d0d70db130f636f48d2236ab1dddc81c3641c86f61f13fff6a05",
+      "limitations": "Synthetic only; historical labels retain their original schema and source versions; no real-world accuracy inference."
+    },
+    {
+      "id": "meridian-advanced-v1",
+      "version": 1,
+      "count": 36,
+      "splits": {
+        "development": 9,
+        "held_out": 27
+      },
+      "designation": "synthetic",
+      "review_status": "historical_reviewed_labels",
+      "adapter": "advanced",
+      "sha256": "665686a689a06ca1adf4036b18227145dfb691b09a08bfce8ecb92f5f399ed11",
+      "limitations": "Synthetic only; historical labels retain their original schema and source versions; no real-world accuracy inference."
+    },
+    {
+      "id": "meridian-enterprise-v1",
+      "version": 1,
+      "count": 77,
+      "splits": {
+        "development": 25,
+        "held_out": 27,
+        "validation": 25
+      },
+      "designation": "synthetic",
+      "review_status": "source_checked_synthetic_not_independent_human_review",
+      "adapter": "enterprise",
+      "sha256": "8430d99dee307584b74224d18dea14cdca34d4ed310096582e18bb0f4b922ef6",
+      "limitations": "Synthetic only; historical labels retain their original schema and source versions; no real-world accuracy inference."
+    },
+    {
+      "id": "meridian-chunking-v1",
+      "version": 1,
+      "count": 12,
+      "splits": {
+        "development": 8,
+        "held_out": 2,
+        "validation": 2
+      },
+      "designation": "synthetic",
+      "review_status": "source_checked_synthetic_not_independent_human_review",
+      "adapter": "chunking",
+      "sha256": "06d0dc25d49d85ef268e7fb8f1733c169b2f007f63ac933c73728c8547c6f579",
+      "limitations": "Small source-grouped synthetic corpus; source anchors are not exhaustive relevance judgments."
+    },
+    {
+      "id": "meridian-grounding-v1",
+      "version": 1,
+      "count": 14,
+      "splits": {
+        "development": 12,
+        "validation": 1,
+        "held_out": 1
+      },
+      "designation": "synthetic",
+      "review_status": "source_checked_synthetic_not_independent_human_review",
+      "adapter": "grounding",
+      "sha256": "48251640f32d50594b079ba278a8cc0d89e7ca3a64f4d425e4658506254564ca",
+      "limitations": "Small deterministic phrase and exact citation rubric, not semantic entailment or representative real-world accuracy."
+    }
+  ],
+  "ragas": {
+    "source": "docs/BATCH4_RAGAS.md; docs/PROJECT_STATE.md",
+    "completed": 16,
+    "planned": 20,
+    "pending": "Four G008 metrics pending provider capacity",
+    "published": [
+      {
+        "case": "G001",
+        "values": {
+          "Faithfulness": 1.0,
+          "Answer relevancy": 0.928011,
+          "Context precision": 1.0,
+          "Context recall": 1.0,
+          "Answer correctness": 0.991593
+        }
+      },
+      {
+        "case": "G002",
+        "values": {
+          "Answer relevancy": 0.952895,
+          "Faithfulness": 1.0,
+          "Context precision": 1.0,
+          "Context recall": 1.0,
+          "Answer correctness": 0.977688
+        }
+      },
+      {
+        "case": "G003",
+        "values": {
+          "Context recall": 1.0,
+          "Faithfulness": 1.0,
+          "Answer relevancy": 0.882994,
+          "Context precision": 1.0,
+          "Answer correctness": 0.212768
+        }
+      },
+      {
+        "case": "G008",
+        "values": {
+          "Faithfulness": 1.0
+        }
+      }
+    ],
+    "metrics": [
+      "Faithfulness",
+      "Answer relevancy",
+      "Context precision",
+      "Context recall",
+      "Answer correctness"
+    ],
+    "reservations": 54,
+    "disagreement": {
+      "case": "G003",
+      "custom_correctness": 1.0,
+      "ragas_correctness": 0.212768
+    }
+  }
+}

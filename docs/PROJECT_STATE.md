@@ -1,5 +1,14 @@
 # Stratum Project State
 
+## Batch 5G core acceptance checkpoint — 2027-01-01
+
+Baseline GitHub main 36461fa (5F core acceptance). Versioned synthetic
+evaluation snapshot, dataset lineage, authenticated operational probes and
+owner-scoped audit register prepared. See docs/BATCH5_ASSURANCE.md.
+Local and WSL checks and core manual browser acceptance passed. Full automated browser acceptance pending. RAGAS remains
+16/20; no evaluator DB exposure, hosted requests or backend changes.
+Next after acceptance: 5H–5I, then remaining Batch 4 and Batch 6.
+
 ## Batch 5F core acceptance checkpoint — 2027-01-01
 
 Baseline GitHub main 132022f (5E core acceptance). Existing business and ML

@@ -166,7 +166,7 @@ See BATCH4_SEMANTIC_JUDGE.md for measured results and limitations.
 | 5D Retrieval visualization | Advanced retrieval tuning, history/date scope, evidence allocation, omission diagnostics, paired configuration comparison and source navigation implemented; WSL build, data tests and core visual acceptance passed; full browser regression pending |
 | 5E Agent visualization | Existing 5X.5 observatory preserved; structured action-bound approval/rejection and exact execution ID navigation core live accepted; range-validation follow-up WSL build, data tests and core visual acceptance passed; full browser regression pending |
 | 5F Business and ML interfaces | Source handoffs, financial defaults, contract assessment filters, flagged review queue and model holdout inspection prepared; local and WSL builds, seven data tests and core manual browser acceptance passed; full automated browser regression pending |
-| 5G Evaluation, observability and security interfaces | Depends on Batch 4 data and acceptance |
+| 5G Evaluation, observability and security interfaces | Documented retrieval and partial RAGAS snapshot, dataset lineage, authenticated operational probes and owner audit register prepared; local and WSL builds, eight data tests and core manual browser acceptance passed; full automated browser regression and Batch 4 remain open |
 | 5H Recruiter demonstration and accessibility | Pending |
 | 5I Optimization and final acceptance | Pending |
 
