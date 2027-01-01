@@ -1,0 +1,17 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
+const frontend=process.env.STRATUM_FRONTEND_DIR||path.resolve(__dirname,"../frontend");
+const ts=require(path.join(frontend,"node_modules/typescript"));
+const src=fs.readFileSync(path.join(frontend,"app/ui/ml-inspection-data.ts"),"utf8");
+const e={};vm.runInNewContext(ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports:e});
+const {matrixMetrics,scoreHistogram,statusCounts,reviewCounts,defaultValueColumn}=e;
+const plain=x=>JSON.parse(JSON.stringify(x));
+const rows=matrixMetrics(["a","b","c"],[[8,2,0],[1,3,0],[0,0,0]]);
+assert.equal(rows[0].support,10);assert.equal(rows[0].predicted,9);assert.equal(rows[0].precision,8/9);assert.equal(rows[0].recall,.8);assert.equal(rows[0].f1,16/19);assert.deepEqual(plain(rows[0].shares),[.8,.2,0]);assert.equal(rows[2].precision,null);assert.equal(rows[2].recall,null);assert.equal(rows[2].f1,null);
+assert.equal(matrixMetrics(["a","b"],[[0,1],[0,0]])[0].f1,0);
+assert.equal(matrixMetrics(["a","b"],[[1],[0,1]]),null);assert.equal(matrixMetrics(["a"],[[-1]]),null);assert.equal(matrixMetrics(["a"],[[1.3]]),null);assert.equal(matrixMetrics(["a","a"],[[1,2],[3,4]]),null);
+assert.deepEqual(plain(scoreHistogram([2,2,2])),[{start:2,end:2,count:3}]);assert.deepEqual(plain(scoreHistogram([])),[]);assert.deepEqual(plain(scoreHistogram([NaN,3])),[]);
+const bins=scoreHistogram([-1,0,1,2],3);assert.equal(bins.reduce((n,b)=>n+b.count,0),4);assert.equal(bins[2].count,2);assert.equal(bins[2].end,2);
+assert.deepEqual(plain(statusCounts([{status:"missing"},{status:"match"},{status:"missing"}])),[{status:"match",count:1},{status:"missing",count:2}]);
+assert.deepEqual(plain(reviewCounts([{flagged:true,review_status:"pending_review"},{flagged:false,review_status:"pending_review"},{flagged:true,review_status:"resolved"}])),[{status:"pending_review",count:1},{status:"resolved",count:1}]);
+assert.equal(defaultValueColumn([{name:"item",kinds:{text:39}},{name:"amount",kinds:{number:39}}]),"amount");assert.equal(defaultValueColumn([{name:"item",kinds:{text:39}}]),"item");assert.equal(defaultValueColumn([]),"");
+console.log("PASS: recorded matrix orientation and zero denominators, score bin conservation and constant scores, flagged-only review counts, actual status totals and numeric default");

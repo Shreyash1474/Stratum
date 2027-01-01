@@ -3,6 +3,7 @@ import {apiFetch} from "./ui/api";
 import {useEffect,useRef,useState} from "react";
 import {checkpoint,actionSnapshot,type Tool,type Checkpoint} from "./ui/workflow-approval-data";
 import {checkTableRange,ROW_LIMIT,COLUMN_LIMIT} from "./ui/business-range-data";
+import {defaultValueColumn} from "./ui/ml-inspection-data";
 import {ReportExports} from "./reports";
 
 type Doc={id:string;filename:string;format:string;status:string;version:number};
@@ -18,7 +19,7 @@ async function req(path:string,body?:unknown,signal?:AbortSignal){
  const r=await apiFetch(""+path,{cache:"no-store",signal,...(body!==undefined?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})});
  const j=await r.json();if(!r.ok)throw new Error(typeof j.detail==="string"?j.detail:"Request failed");return j;
 }
-export function BusinessStudio({docs,onInspectExecution}:{docs:Doc[];onInspectExecution?:(id:string)=>void}){
+export function BusinessStudio({docs,onInspectExecution,onOpenSource}:{docs:Doc[];onOpenSource?:(id:string)=>void;onInspectExecution?:(id:string)=>void}){
  const [doc,setDoc]=useState(""),[sheet,setSheet]=useState(""),[sheets,setSheets]=useState<{name:string;rows:number;columns:number}[]>([]);
  const [range,setRange]=useState([1,5,1,6]),[columns,setColumns]=useState<Column[]>([]),[duplicates,setDuplicates]=useState<number[]>([]);
  const [operation,setOperation]=useState("sum"),[unit,setUnit]=useState("money"),[value,setValue]=useState(""),[comparison,setComparison]=useState(""),[group,setGroup]=useState(""),[period,setPeriod]=useState(""),[current,setCurrent]=useState(""),[previous,setPrevious]=useState(""),[currencyColumn,setCurrencyColumn]=useState(""),[currency,setCurrency]=useState(""),[filterColumn,setFilterColumn]=useState(""),[filterValue,setFilterValue]=useState("");
@@ -70,7 +71,7 @@ export function BusinessStudio({docs,onInspectExecution}:{docs:Doc[];onInspectEx
     setSheets(inv.sheets);const first=inv.sheets[0];if(first){setSheet(first.name);setRange([1,Math.min(first.rows,10),1,Math.min(first.columns,10)])}
   })
  }
- function doInspect(){if(busy||rangeCheck.message)return;clearTable();void act(async()=>{const data=await run({name:"table_inspect",arguments:rangeArgs()},rangeCheck.requiresApproval);if(!data)return;setColumns(data.columns);setDuplicates(data.duplicate_rows);setValue(data.columns[0]?.name??"")})}
+ function doInspect(){if(busy||rangeCheck.message)return;clearTable();void act(async()=>{const data=await run({name:"table_inspect",arguments:rangeArgs()},rangeCheck.requiresApproval);if(!data)return;setColumns(data.columns);setDuplicates(data.duplicate_rows);setValue(defaultValueColumn(data.columns))})}
  function calculate(){
   if(busy||rangeCheck.message||!columns.length)return;
   setReportId("");setReportError("");setResult(null);void act(async()=>{
@@ -98,7 +99,7 @@ export function BusinessStudio({docs,onInspectExecution}:{docs:Doc[];onInspectEx
  {unit==="money"&&<>{choose("Currency column",currencyColumn,setCurrencyColumn)}<label>Declared ISO currency (if not in table)<input disabled={busy} maxLength={3} value={currency} onChange={e=>{setCurrency(e.target.value.toUpperCase());setResult(null)}} placeholder="INR"/></label></>}
  {choose("Optional exact filter column",filterColumn,setFilterColumn)}{filterColumn&&<label>Filter value<input disabled={busy} value={filterValue} onChange={e=>{setFilterValue(e.target.value);setResult(null)}}/></label>}
  </div><label><input type="checkbox" disabled={busy} checked={saveReport} onChange={e=>setSaveReport(e.target.checked)}/> Save a private business report (30 days)</label>{growth.includes(operation)&&(!period||!previous.trim()||!current.trim()||previous.trim()===current.trim())&&<p className="muted">Enter two different reporting periods and select the reporting period column.</p>}<button disabled={busy||!!rangeCheck.message||!value||duplicates.length>0||(growth.includes(operation)&&(!period||!previous.trim()||!current.trim()||previous.trim()===current.trim()))} onClick={calculate}>Calculate</button></>}
- {result&&selected&&<section><h2>Calculated result</h2>{reportId&&<ReportExports id={reportId} numeric/>}{reportError&&<p role="alert">Calculation completed; report not saved: {reportError}</p>}<p>{result.formula}</p><p className="muted">{result.source.workbook} · v{result.source.version} · {result.source.locator} · {result.selected_rows} selected rows</p>
+ {result&&selected?.status==="ready"&&result.source.document_id===selected.id&&result.source.version===selected.version&&<section><h2>Calculated result</h2>{reportId&&<ReportExports id={reportId} numeric/>}{reportError&&<p role="alert">Calculation completed; report not saved: {reportError}</p>}<p>{result.formula}</p><p className="muted">{result.source.workbook} · v{result.source.version} · {result.source.locator} · {result.selected_rows} selected rows</p><div className="actions">{onOpenSource&&<button className="secondary" onClick={()=>onOpenSource(result.source.document_id)}>Open source version</button>}<small>{result.excluded_rows} excluded rows</small></div>
  <h3>{result.chart.title} ({result.chart.y_label})</h3><div aria-label={result.chart.title} className="business-chart">{points.map((p,i)=><div className="business-bar-row" key={p.label}><span>{p.label}</span><div className="business-bar-axis"><div className="business-bar" style={{left:plot&&magnitudes[i]<0?50-50*Math.abs(magnitudes[i])/maximum+"%":"50%",width:plot?50*Math.abs(magnitudes[i])/maximum+"%":"0%"}}/></div><strong>{p.value} {result.unit}</strong></div>)}</div><small className="muted">Bars share a zero baseline; labels retain exact decimal results.</small>
  {result.results.map(p=><details key={p.label}><summary>{p.label}: {p.value} {result.unit} · inspect inputs</summary><div className="business-table"><table><thead><tr><th>Field</th><th>Cell</th><th>Raw</th><th>Numeric</th><th>Period</th></tr></thead><tbody>{[...p.inputs,...p.denominator_inputs].map((x,i)=><tr key={i}><td>{x.column}</td><td>{x.cell}</td><td>{x.raw}</td><td>{x.value}</td><td>{x.period??"—"}</td></tr>)}</tbody></table></div></details>)}
  {result.shared_denominator_inputs.length>0&&<details><summary>Shared denominator cells</summary>{result.shared_denominator_inputs.map((x,i)=><p key={i}>{x.cell} · {x.value}</p>)}</details>}

@@ -1,5 +1,16 @@
 # Stratum Project State
 
+## Batch 5F core acceptance checkpoint — 2027-01-01
+
+Baseline GitHub main 132022f (5E core acceptance). Existing business and ML
+engines preserved; source-version handoffs, financial numeric defaults, contract
+assessment filters, anomaly review and score diagnostics, and interactive
+classifier holdout and anomaly model comparisons prepared. See
+docs/BATCH5_BUSINESS_ML_INTERFACES.md. Local production build, TypeScript and
+seven data tests, WSL build and core manual browser acceptance passed. Full automated browser acceptance pending.
+No backend or hosted inference change. Next after acceptance: 5G–5I, then
+remaining Batch 4 and Batch 6.
+
 ## Batch 5E core acceptance checkpoint — 2026-12-31
 
 Baseline GitHub main 6ea0bcd. Existing 5X.5 Workflow Observatory preserved.

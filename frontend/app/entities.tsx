@@ -11,7 +11,7 @@ async function request(path:string,init?:RequestInit){
  return r.json();
 }
 const label=(s:string)=>s.replaceAll("_"," ");
-export function EntityStudio({docs}:{docs:Doc[]}){
+export function EntityStudio({docs,onOpenSource}:{docs:Doc[];onOpenSource?:(id:string)=>void}){
  const [id,setId]=useState(""),[meta,setMeta]=useState<Model|null>(null),[result,setResult]=useState<Result|null>(null),[kind,setKind]=useState(""),[q,setQ]=useState(""),[page,setPage]=useState(0),[error,setError]=useState(""),[busy,setBusy]=useState(false),[revision,setRevision]=useState(0);
  const document=docs.find(d=>d.id===id&&d.status==="ready");
  useEffect(()=>{let active=true;request("/model").then(m=>{if(active)setMeta(m)}).catch(e=>{if(active)setError(e.message)});return()=>{active=false}},[]);
@@ -28,7 +28,7 @@ export function EntityStudio({docs}:{docs:Doc[]}){
  {error&&<p className="error" role="alert">{error}</p>}
  {meta&&<p className="muted">{meta.model} · {meta.rules}</p>}
  <label>Document<select value={id} disabled={busy} onChange={e=>{setId(e.target.value);setPage(0)}}><option value="">Select a ready document</option>{docs.filter(d=>d.status==="ready").map(d=><option value={d.id} key={d.id}>{d.filename} · v{d.version}</option>)}</select></label>
- {document&&<><div className="actions"><p>Status: {label(result?.status||"loading")}</p>{document.can_manage&&<button disabled={busy||result?.status==="pending"} onClick={()=>act()}>Run extraction</button>}</div>
+ {document&&<><div className="actions">{onOpenSource&&<button disabled={busy} className="secondary" onClick={()=>onOpenSource(document.id)}>Open source version</button>}<p>Status: {label(result?.status||"loading")}</p>{document.can_manage&&<button disabled={busy||result?.status==="pending"} onClick={()=>act()}>Run extraction</button>}</div>
  {result?.truncated&&<p className="muted">Extraction is partial because the source exceeded a processing limit.</p>}
  <div className="actions"><label>Entity type<select value={kind} onChange={e=>{setKind(e.target.value);setPage(0)}}><option value="">All entity types</option>{meta?.types.map(t=><option key={t} value={t}>{label(t)}</option>)}</select></label><label>Search entity<input value={q} maxLength={100} onChange={e=>{setQ(e.target.value);setPage(0)}}/></label></div>
  {result?.status==="ready"&&<><p>{result.total} matching occurrences</p><div style={{overflowX:"auto"}}><table><thead><tr><th>Type</th><th>Original / normalized</th><th>Source</th><th>Extraction method</th><th>Review</th></tr></thead><tbody>{result.items.map(e=><tr key={e.id}><td>{label(e.entity_type)}</td><td style={{overflowWrap:"anywhere",maxWidth:"360px"}}>{e.original_text}<br/><small>{e.normalized_value}</small></td><td>{e.locator}<br/><small>v{e.document_version} · chars {e.start_offset}–{e.end_offset}</small></td><td>{e.extraction_method}<br/><small>{e.model_identifier}</small></td><td>{e.review_status}{document.can_manage&&<div className="actions"><button className="secondary" disabled={busy} onClick={()=>act(e,"confirmed")}>Confirm</button><button className="secondary" disabled={busy} onClick={()=>act(e,"rejected")}>Reject</button></div>}</td></tr>)}</tbody></table></div><div className="actions"><button disabled={page===0} onClick={()=>setPage(p=>p-1)}>Previous</button><button disabled={(page+1)*50>=result.total} onClick={()=>setPage(p=>p+1)}>Next</button></div></>}
